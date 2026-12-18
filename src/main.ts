@@ -3,6 +3,14 @@ import * as THREE from 'three';
 const root=document.getElementById('game')!;
 const fade=document.getElementById('fade')!;
 const hint=document.getElementById('hint')!;
+const touchUI=document.createElement('div');
+touchUI.id='touch-ui';
+touchUI.innerHTML='<div id="look-zone"></div><div id="joystick"><div id="stick"></div></div><button id="action">E</button>';
+document.body.appendChild(touchUI);
+const joystick=document.getElementById('joystick')!;
+const stick=document.getElementById('stick')!;
+const lookZone=document.getElementById('look-zone')!;
+const action=document.getElementById('action')!;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x171717);
@@ -82,6 +90,8 @@ box(0.9,1.18,-2.8,0.3,0.25,0.05,mat(0x343638));
 
 const keys={w:false,a:false,s:false,d:false};
 let yaw=0,pitch=0,started=false,doorEvent=false,knockTimer=0;
+let joyPointer:number|null=null,lookPointer:number|null=null;
+let joyCenter={x:0,y:0};
 const velocity=new THREE.Vector3();
 
 function fadeToRoom(){
@@ -96,16 +106,38 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(e.key in keys)(keys as any)[e.key]=false;});
 
-let touchStart:{x:number,y:number}|null=null;
-addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY};});
+let mouseDown=false,mouseX=0,mouseY=0;
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouseDown=true;mouseX=e.clientX;mouseY=e.clientY;}});
 addEventListener('pointermove',e=>{
-  if(!touchStart||!started)return;
-  const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;
+  if(!started||!mouseDown||e.pointerType!=='mouse')return;
+  const dx=e.clientX-mouseX,dy=e.clientY-mouseY;
   yaw-=dx*0.003; pitch-=dy*0.002;
-  pitch=Math.max(-1.2,Math.min(1.2,pitch));
-  touchStart={x:e.clientX,y:e.clientY};
+  pitch=Math.max(-1.2,Math.min(1.2,pitch)); mouseX=e.clientX;mouseY=e.clientY;
 });
-addEventListener('pointerup',()=>touchStart=null);
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouseDown=false;});
+
+joystick.addEventListener('pointerdown',e=>{
+  if(!started)return; joyPointer=e.pointerId; joyCenter={x:e.clientX,y:e.clientY};
+  joystick.setPointerCapture(e.pointerId); updateJoystick(e.clientX,e.clientY);
+});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)updateJoystick(e.clientX,e.clientY);});
+joystick.addEventListener('pointerup',e=>{if(e.pointerId===joyPointer){joyPointer=null;keys.w=keys.a=keys.s=keys.d=false;stick.style.transform='translate(-50%,-50%)';}});
+joystick.addEventListener('pointercancel',e=>{if(e.pointerId===joyPointer){joyPointer=null;keys.w=keys.a=keys.s=keys.d=false;stick.style.transform='translate(-50%,-50%)';}});
+function updateJoystick(x:number,y:number){
+  const dx=x-joyCenter.x,dy=y-joyCenter.y,max=48,len=Math.hypot(dx,dy),scale=Math.min(1,max/Math.max(len,1));
+  const px=dx*scale,py=dy*scale; stick.style.transform='translate(calc(-50% + '+px+'px),calc(-50% + '+py+'px))';
+  const nx=px/max,ny=py/max; keys.a=nx<-.25; keys.d=nx>.25; keys.w=ny<-.25; keys.s=ny>.25;
+}
+let lookX=0,lookY=0;
+lookZone.addEventListener('pointerdown',e=>{if(!started)return;lookPointer=e.pointerId;lookX=e.clientX;lookY=e.clientY;lookZone.setPointerCapture(e.pointerId);});
+lookZone.addEventListener('pointermove',e=>{
+  if(e.pointerId!==lookPointer)return;
+  yaw-=(e.clientX-lookX)*0.004; pitch-=(e.clientY-lookY)*0.003;
+  pitch=Math.max(-1.2,Math.min(1.2,pitch)); lookX=e.clientX;lookY=e.clientY;
+});
+lookZone.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
+lookZone.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
+action.addEventListener('pointerdown',e=>{e.preventDefault();if(doorEvent)hint.textContent='';});
 
 function triggerKnock(){
   if(doorEvent)return;
