@@ -23,25 +23,31 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x171717);
 scene.fog=new THREE.FogExp2(0x171717,0.035);
 
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,0.05,100);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.05,100);
 camera.position.set(0,1.55,4.1);
 camera.rotation.order='YXZ';
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:false});
+renderer.setPixelRatio(1);
+const retroSize=()=>{
+  const aspect=innerWidth/innerHeight;
+  const w=innerWidth<innerHeight?360:640;
+  const h=Math.max(240,Math.round(w/aspect));
+  renderer.setSize(w,h,false);
+};
+retroSize();
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 root.appendChild(renderer.domElement);
 
-const ambient=new THREE.HemisphereLight(0xaaa99d,0x252525,1.2);
+const ambient=new THREE.HemisphereLight(0x8d8d82,0x171815,0.72);
 scene.add(ambient);
-const sun=new THREE.DirectionalLight(0xffe8c5,1.8);
+const sun=new THREE.DirectionalLight(0xd8c5a5,1.25);
 sun.position.set(-3,5,4); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
 scene.add(sun);
 
-const mat=(color:number,rough=0.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const mat=(color:number,_rough=0.9)=>new THREE.MeshLambertMaterial({color});
 const floorMat=mat(0x554c42), wallMat=mat(0x777268), darkMat=mat(0x242322), woodMat=mat(0x60483a);
 function box(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material){
   const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m); o.position.set(x,y,z); o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;
@@ -346,9 +352,8 @@ function animate(){
   const dt=Math.min(clock3.getDelta(),0.05);
   if(waking) updateWake(performance.now());
   if(!started && !waking){
-    const t=performance.now()*0.00025;
-    camera.position.set(10.65+Math.sin(t)*0.035,1.64+Math.sin(t*1.7)*0.012,6.45+Math.cos(t)*0.03);
-    camera.lookAt(10.35,1.48,-0.35);
+    camera.position.set(10.72,1.48,6.52);
+    camera.rotation.set(-0.015,-0.015,0,'YXZ');
   }
   if(started){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
@@ -372,5 +377,5 @@ function animate(){
 animate();
 
 addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();retroSize();
 });
