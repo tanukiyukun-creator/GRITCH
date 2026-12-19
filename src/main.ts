@@ -20,34 +20,66 @@ const eyelidTop=wakeOverlay.querySelector('.top') as HTMLElement;
 const eyelidBottom=wakeOverlay.querySelector('.bottom') as HTMLElement;
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x171717);
-scene.fog=new THREE.FogExp2(0x171717,0.035);
+scene.background=new THREE.Color(0x11150f);
+scene.fog=new THREE.FogExp2(0x11150f,0.028);
 
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.05,100);
 camera.position.set(0,1.55,4.1);
 camera.rotation.order='YXZ';
 
-const renderer=new THREE.WebGLRenderer({antialias:false});
+const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:false});
 renderer.setPixelRatio(1);
 const retroSize=()=>{
   const aspect=innerWidth/innerHeight;
-  const w=innerWidth<innerHeight?360:640;
-  const h=Math.max(240,Math.round(w/aspect));
+  // Bad Parenting's look is low-resolution, but not simply blurry: keep a
+  // readable 4:3-ish internal image and let the small textures do the work.
+  const w=innerWidth<innerHeight?480:800;
+  const h=Math.max(270,Math.round(w/aspect));
   renderer.setSize(w,h,false);
 };
 retroSize();
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.NoToneMapping;
 root.appendChild(renderer.domElement);
 
-const ambient=new THREE.HemisphereLight(0x8d8d82,0x171815,0.72);
+const ambient=new THREE.HemisphereLight(0x65715b,0x0b0d0a,0.48);
 scene.add(ambient);
-const sun=new THREE.DirectionalLight(0xd8c5a5,1.25);
-sun.position.set(-3,5,4); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+const sun=new THREE.DirectionalLight(0xc2b27f,0.82);
+sun.position.set(-3,5,4); sun.castShadow=true; sun.shadow.mapSize.set(512,512);
 scene.add(sun);
 
-const mat=(color:number,_rough=0.9)=>new THREE.MeshLambertMaterial({color});
+function makeSurfaceTexture(color:number,seed=0){
+  const c=document.createElement('canvas'); c.width=64; c.height=64;
+  const g=c.getContext('2d')!;
+  const r=(color>>16)&255, gr=(color>>8)&255, b=color&255;
+  g.fillStyle='rgb('+r+','+gr+','+b+')'; g.fillRect(0,0,64,64);
+  let n=seed*997+17;
+  const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+  // Coarse, intentionally repeated texture — the important part of the old-game look.
+  for(let y=0;y<64;y+=2) for(let x=0;x<64;x+=2){
+    const v=Math.floor((rand()-.5)*34);
+    g.fillStyle='rgb('+Math.max(0,r+v)+','+Math.max(0,gr+v)+','+Math.max(0,b+v)+')';
+    g.fillRect(x,y,2,2);
+  }
+  // Fine horizontal compression-like streaks.
+  g.globalAlpha=.16;
+  for(let y=1;y<64;y+=5){g.fillStyle='#000';g.fillRect(0,y,64,1);}
+  g.globalAlpha=1;
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.magFilter=THREE.NearestFilter; t.minFilter=THREE.NearestMipmapNearestFilter;
+  t.generateMipmaps=true;
+  t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+let surfaceSeed=1;
+const mat=(color:number,_rough=0.9)=>{
+  const m=new THREE.MeshLambertMaterial({color,map:makeSurfaceTexture(color,surfaceSeed++)});
+  m.flatShading=true;
+  return m;
+};
 const floorMat=mat(0x554c42), wallMat=mat(0x777268), darkMat=mat(0x242322), woodMat=mat(0x60483a);
 function box(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material){
   const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m); o.position.set(x,y,z); o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;
@@ -178,7 +210,7 @@ const titleBag=box(6.15,0.45,-2.5,0.58,0.8,0.3,mat(0x30343a));
 box(6.15,0.9,-2.5,0.11,0.16,0.05,mat(0x45494b));
 
 // Lighting deliberately resembles old baked game lighting
-const titleCool=new THREE.DirectionalLight(0xc8d1cd,0.9);
+const titleCool=new THREE.DirectionalLight(0x9aaa86,0.72);
 titleCool.position.set(7,5,5);titleCool.castShadow=true;titleCool.shadow.mapSize.set(1024,1024);scene.add(titleCool);
 const titleWarm=new THREE.PointLight(0xffc994,0.34,8);
 titleWarm.position.set(9.5,2.3,0.4);scene.add(titleWarm);
