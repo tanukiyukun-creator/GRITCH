@@ -97,10 +97,10 @@ box(0.9,1.18,-2.8,0.3,0.25,0.05,mat(0x343638));
 
 const keys={w:false,a:false,s:false,d:false};
 let yaw=0,pitch=0,started=false,doorEvent=false,knockTimer=0;
-const titleScreen=document.getElementById('title-screen')!;
+const titleScreen=document.getElementById('title-screen')!;\nconst panel=document.getElementById('panel')!;\nconst panelTitle=document.getElementById('panel-title')!;\nconst panelContent=document.getElementById('panel-content')!;\nconst panelClose=document.getElementById('panel-close')!;
 const startBtn=document.getElementById('start-btn')!;
 const loadBtn=document.getElementById('load-btn')!;
-const optionsBtn=document.getElementById('options-btn')!;
+const optionsBtn=document.getElementById('options-btn')!;\nlet mouseSensitivity=0.003;
 let joyPointer:number|null=null,lookPointer:number|null=null;
 let waking=false,wakeStart=0;
 let joyCenter={x:0,y:0};
@@ -125,7 +125,7 @@ function moveWithCollision(next:THREE.Vector3){
   if(!blockedAt(camera.position.x,next.z)) camera.position.z=next.z;
 }
 
-function startGame(){
+function openPanel(title:string,html:string){ panelTitle.textContent=title; panelContent.innerHTML=html; panel.classList.remove('hidden'); }\nfunction closePanel(){ panel.classList.add('hidden'); }\npanelClose.addEventListener('click',closePanel);\npanel.addEventListener('click',e=>{if(e.target===panel)closePanel();});\n\nfunction startGame(){
   if(started||waking)return;
   waking=true;
   fade.classList.add('on');
@@ -154,7 +154,7 @@ let mouseX=0,mouseY=0;
 addEventListener('pointermove',e=>{
   if(!started||e.pointerType!=='mouse')return;
   const dx=e.clientX-mouseX,dy=e.clientY-mouseY;
-  yaw-=dx*0.003; pitch-=dy*0.002;
+  yaw-=dx*mouseSensitivity; pitch-=dy*mouseSensitivity*0.67;
   pitch=Math.max(-1.2,Math.min(1.2,pitch)); mouseX=e.clientX;mouseY=e.clientY;
 });
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseX=e.clientX;mouseY=e.clientY;}});
@@ -253,7 +253,7 @@ const clock3=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock3.getDelta(),0.05);
-  if(waking) updateWake(performance.now());
+  if(waking) updateWake(performance.now());\n  if(!started && !waking){ camera.position.set(10.2,1.72,6.4); camera.lookAt(10.2,1.45,0.4); }
   if(started){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
     if(dir.lengthSq()>0){dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);velocity.lerp(dir.multiplyScalar(2.0),1-Math.pow(0.001,dt));}
