@@ -13,7 +13,7 @@ body{position:fixed;inset:0;overscroll-behavior:none;-webkit-user-select:none;us
 .menu button:active{background:rgba(255,255,255,.12)}
 @media(max-width:700px){.game-title{font-size:clamp(58px,18vw,110px)}.subtitle{font-size:11px}.menu{gap:10px;margin-top:52px}.menu button{height:50px}}
 
-#wake-overlay{position:fixed;inset:0;z-index:11;pointer-events:none;display:none;background:#000}
+#wake-overlay{position:fixed;inset:0;z-index:11;pointer-events:none;display:none;background:transparent}
 #wake-overlay.active{display:block}
 #wake-overlay .eyelid{position:absolute;left:0;width:100%;height:0;background:#000;transition:none}
 #wake-overlay .eyelid.top{top:0}
