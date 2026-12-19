@@ -3,11 +3,42 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+  <meta name="theme-color" content="#080908"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <title>GLITCH — HUMAN DISORDER</title>
 </head>
 <body>
   <div id="game"></div>
-  <div id="title-screen"><div class="title-wrap"><div class="game-title">GLITCH</div><div class="subtitle">HUMAN DISORDER</div><div class="menu"><button id="start-btn">START</button><button id="load-btn">LOAD</button><button id="options-btn">OPTIONS</button></div></div></div>
+
+  <div id="title-screen">
+    <div class="title-noise"></div>
+    <div class="title-vignette"></div>
+    <div class="title-ui">
+      <div class="title-topline"><span>REC 01</span><span>07:14 AM</span></div>
+      <div class="title-wrap">
+        <div class="title-kicker">A DOMESTIC PSYCHOLOGICAL HORROR</div>
+        <div class="game-title">GLITCH</div>
+        <div class="subtitle">HUMAN DISORDER</div>
+        <div class="title-rule"></div>
+        <div class="menu">
+          <button id="start-btn">START</button>
+          <button id="load-btn">LOAD</button>
+          <button id="options-btn">OPTIONS</button>
+        </div>
+      </div>
+      <div class="title-bottomline"><span>© 2026</span><span>THE MORNING IS ORDINARY.</span></div>
+    </div>
+  </div>
+
+  <div id="panel" class="panel hidden">
+    <div class="panel-card">
+      <button id="panel-close" class="panel-close">×</button>
+      <div id="panel-title">OPTIONS</div>
+      <div id="panel-content"></div>
+    </div>
+  </div>
+
   <div id="fade"></div>
   <div id="hud"><div id="hint"></div></div>
   <div id="reticle">·</div>
