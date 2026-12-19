@@ -87,7 +87,59 @@ const hand=box(2.65,2.62,-3.39,0.04,0.48,0.03,darkMat);hand.rotation.z=0.35;
 box(-0.25,1.55,-3.34,0.9,0.7,0.05,mat(0x3a302b));
 box(-0.25,1.55,-3.30,0.78,0.58,0.03,mat(0x9b8e7d));
 
-// Door
+// Title scene: an ordinary apartment living room, deliberately low-poly and slightly dated.
+const titleFloor=box(10,-0.08,0,10,0.16,8,mat(0x3f3a35));
+box(10,2.8,-3.9,10,5.7,0.16,mat(0x625e57));
+box(5.05,2.8,0,0.16,8,5.7,mat(0x55514b));
+box(14.95,2.8,0,0.16,8,5.7,mat(0x55514b));
+box(10,5.65,0,10,0.16,8,mat(0x222221));
+
+// Sofa
+box(8.0,0.72,0.9,3.8,0.5,1.05,mat(0x514d49));
+box(8.0,1.18,1.25,3.8,0.95,0.35,mat(0x4a4743));
+box(6.25,0.92,0.9,0.35,0.8,1.05,mat(0x47443f));
+box(9.75,0.92,0.9,0.35,0.8,1.05,mat(0x47443f));
+
+// TV and low cabinet
+box(12.25,1.15,-3.15,2.7,0.75,0.45,mat(0x332f2b));
+box(12.25,2.35,-3.38,2.45,1.45,0.18,mat(0x191a19));
+box(12.25,2.35,-3.27,2.18,1.18,mat(0x6f766f,0.65));
+box(12.25,2.35,-3.16,0.18,0.75,0.04,mat(0x8c9189));
+const tvLight=new THREE.PointLight(0x9da7a0,0.75,6);
+tvLight.position.set(12.25,2.35,-2.5); scene.add(tvLight);
+
+// Coffee table and breakfast
+box(10.0,0.55,-0.05,2.5,0.12,1.25,mat(0x59483d));
+box(10.0,0.25,-0.05,0.12,0.55,0.12,mat(0x59483d));
+box(8.95,0.25,-0.05,0.12,0.55,0.12,mat(0x59483d));
+box(11.05,0.25,-0.05,0.12,0.55,0.12,mat(0x59483d));
+box(10.0,0.72,-0.05,0.7,0.08,0.5,mat(0xddd5c4));
+const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.035,16),mat(0xc9c4b7));
+plate.position.set(10.0,0.79,-0.05); scene.add(plate);
+const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.16,10),mat(0xebe7da));
+cup.position.set(10.45,0.86,0.08); scene.add(cup);
+
+// Morning window and distant apartment blocks
+box(7.2,2.9,3.72,3.7,2.8,0.08,mat(0x202729));
+box(7.2,2.9,3.66,3.35,2.45,0.04,mat(0x8b9895,0.35));
+box(7.2,2.9,3.60,0.07,2.5,0.1,mat(0x403d38));
+box(7.2,2.9,3.60,3.4,0.07,0.1,mat(0x403d38));
+for(let i=0;i<5;i++) for(let j=0;j<3;j++){
+  const b=box(5.4+i*0.95,1.2+j*0.72,3.45,0.55,0.55,0.08,mat(j===1?0x767a75:0x666b67));
+  b.castShadow=false;
+}
+
+// Floor lamp
+box(13.8,1.45,1.9,0.08,2.9,0.08,mat(0x3a3936));
+const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.28,0.38,12),mat(0xb8ad98));
+lamp.position.set(13.8,2.9,1.9); scene.add(lamp);
+const lampLight=new THREE.PointLight(0xffd7a1,0.55,4);
+lampLight.position.set(13.8,2.65,1.9); scene.add(lampLight);
+
+// Small ordinary details
+box(6.2,0.9,-2.6,0.55,0.12,0.55,mat(0x6c584a));
+box(13.6,0.95,-2.8,0.55,0.1,0.4,mat(0x302e2b));
+\n// Door
 const door=box(2.9,1.5,2.95,0.9,3.0,0.12,woodMat);
 const knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,8),mat(0xb5a17d));knob.position.set(2.55,1.45,2.82);scene.add(knob);
 
