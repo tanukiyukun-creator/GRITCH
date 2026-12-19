@@ -12,6 +12,12 @@ const joystick=document.getElementById('joystick')!;
 const stick=document.getElementById('stick')!;
 const lookZone=document.getElementById('look-zone')!;
 const action=document.getElementById('action')!;
+const wakeOverlay=document.createElement('div');
+wakeOverlay.id='wake-overlay';
+wakeOverlay.innerHTML='<div class="eyelid top"></div><div class="eyelid bottom"></div>';
+document.body.appendChild(wakeOverlay);
+const eyelidTop=wakeOverlay.querySelector('.top') as HTMLElement;
+const eyelidBottom=wakeOverlay.querySelector('.bottom') as HTMLElement;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x171717);
@@ -96,17 +102,22 @@ const startBtn=document.getElementById('start-btn')!;
 const loadBtn=document.getElementById('load-btn')!;
 const optionsBtn=document.getElementById('options-btn')!;
 let joyPointer:number|null=null,lookPointer:number|null=null;
+let waking=false,wakeStart=0;
 let joyCenter={x:0,y:0};
 const velocity=new THREE.Vector3();
 
 function startGame(){
-  if(started)return;
+  if(started||waking)return;
+  waking=true;
   fade.classList.add('on');
   titleScreen.classList.add('hidden');
   setTimeout(()=>{
-    started=true;
-    hint.textContent='';
     fade.classList.remove('on');
+    camera.position.set(-1.5,0.72,-0.45);
+    camera.rotation.set(0,0.05,0,'YXZ');
+    yaw=0.05; pitch=0;
+    wakeStart=performance.now();
+    wakeOverlay.classList.add('active');
   },1900);
 }
 startBtn.addEventListener('click',startGame);
@@ -153,6 +164,44 @@ lookZone.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPoint
 lookZone.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 action.addEventListener('pointerdown',e=>{e.preventDefault();if(doorEvent)hint.textContent='';});
 
+function updateWake(now:number){
+  const t=(now-wakeStart)/1000;
+  // Three slow blinks before consciousness settles.
+  const blinkDur=1.05, gap=0.22;
+  let blinkIndex=-1;
+  for(let i=0;i<3;i++){const s=i*(blinkDur+gap); if(t>=s&&t<s+blinkDur){blinkIndex=i;break;}}
+  if(blinkIndex>=0){
+    const local=t-blinkIndex*(blinkDur+gap);
+    const open=local<0.28 ? local/0.28 : local<0.48 ? 1-(local-0.28)/0.20 : local<0.72 ? 0 : (local-0.72)/0.33;
+    const closed=Math.max(0,Math.min(1,open));
+    const h=(1-closed)*52;
+    eyelidTop.style.height=h+'%'; eyelidBottom.style.height=h+'%';
+  } else if(t<3.81){
+    eyelidTop.style.height='0%'; eyelidBottom.style.height='0%';
+  }
+  const riseStart=3.8, riseEnd=6.8;
+  if(t>=riseStart&&t<riseEnd){
+    const p=THREE.MathUtils.smoothstep(t,riseStart,riseEnd);
+    camera.position.y=0.72+(1.55-0.72)*p;
+    camera.position.z=-0.45+0.12*p;
+    camera.rotation.x=THREE.MathUtils.lerp(0,-0.015,p);
+  }
+  const lookStart=6.8,lookEnd=9.8;
+  if(t>=lookStart&&t<lookEnd){
+    const p=(t-lookStart)/(lookEnd-lookStart);
+    const sweep=Math.sin(p*Math.PI*2)*0.28;
+    yaw=0.05+sweep;
+    pitch=-0.015+Math.sin(p*Math.PI)*0.035;
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+  }
+  if(t>=lookEnd){
+    waking=false; started=true; wakeOverlay.classList.remove('active');
+    eyelidTop.style.height='0%'; eyelidBottom.style.height='0%';
+    camera.position.y=1.55; camera.position.z=-0.33;
+    hint.textContent='';
+  }
+}
+
 function triggerKnock(){
   if(doorEvent)return;
   doorEvent=true; knockTimer=0;
@@ -165,6 +214,7 @@ const clock3=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock3.getDelta(),0.05);
+  if(waking) updateWake(performance.now());
   if(started){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
     if(dir.lengthSq()>0){dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);velocity.lerp(dir.multiplyScalar(2.0),1-Math.pow(0.001,dt));}
