@@ -105,6 +105,25 @@ let joyPointer:number|null=null,lookPointer:number|null=null;
 let waking=false,wakeStart=0;
 let joyCenter={x:0,y:0};
 const velocity=new THREE.Vector3();
+const playerRadius=0.28;
+const solidFurniture=[
+  new THREE.Box3(new THREE.Vector3(-2.6,0,-2.4),new THREE.Vector3(-0.4,1.25,0.2)), // bed
+  new THREE.Box3(new THREE.Vector3(0.35,0,-2.85),new THREE.Vector3(2.65,1.55,-1.85)), // desk
+  new THREE.Box3(new THREE.Vector3(1.05,0,-1.9),new THREE.Vector3(1.95,1.2,-1.0)), // chair
+  new THREE.Box3(new THREE.Vector3(2.2,0,-0.95),new THREE.Vector3(2.9,1.5,-0.45)), // backpack
+];
+function blockedAt(x:number,z:number){
+  for(const box of solidFurniture){
+    if(x>box.min.x-playerRadius && x<box.max.x+playerRadius &&
+       z>box.min.z-playerRadius && z<box.max.z+playerRadius) return true;
+  }
+  return false;
+}
+function moveWithCollision(next:THREE.Vector3){
+  const oldX=camera.position.x,oldZ=camera.position.z;
+  if(!blockedAt(next.x,oldZ)) camera.position.x=next.x;
+  if(!blockedAt(camera.position.x,next.z)) camera.position.z=next.z;
+}
 
 function startGame(){
   if(started||waking)return;
@@ -113,9 +132,9 @@ function startGame(){
   titleScreen.classList.add('hidden');
   setTimeout(()=>{
     fade.classList.remove('on');
-    camera.position.set(-1.5,0.72,-0.45);
-    camera.rotation.set(0,0.05,0,'YXZ');
-    yaw=0.05; pitch=0;
+    camera.position.set(-1.5,0.88,-0.45);
+    camera.rotation.set(-1.0,0.05,0,'YXZ');
+    yaw=0.05; pitch=-1.0;
     wakeStart=performance.now();
     wakeOverlay.classList.add('active');
   },1900);
@@ -165,38 +184,59 @@ action.addEventListener('pointerdown',e=>{e.preventDefault();if(doorEvent)hint.t
 
 function updateWake(now:number){
   const t=(now-wakeStart)/1000;
-  // Three slow blinks before consciousness settles.
-  const blinkDur=1.05, gap=0.22;
-  let blinkIndex=-1;
-  for(let i=0;i<3;i++){const s=i*(blinkDur+gap); if(t>=s&&t<s+blinkDur){blinkIndex=i;break;}}
-  if(blinkIndex>=0){
-    const local=t-blinkIndex*(blinkDur+gap);
-    const open=local<0.28 ? local/0.28 : local<0.48 ? 1-(local-0.28)/0.20 : local<0.72 ? 0 : (local-0.72)/0.33;
-    const closed=Math.max(0,Math.min(1,open));
-    const h=(1-closed)*52;
-    eyelidTop.style.height=h+'%'; eyelidBottom.style.height=h+'%';
-  } else if(t<3.81){
-    eyelidTop.style.height='0%'; eyelidBottom.style.height='0%';
+
+  // Start with the eyes fully closed, then three irregular, slow blinks.
+  const phases=[
+    [0.00,0.62,0,1], [0.62,0.86,1,0],
+    [0.86,1.35,0,1], [1.35,1.58,1,0],
+    [1.58,2.02,0,1], [2.02,2.24,1,0],
+    [2.24,2.70,0,1]
+  ];
+  let eyeOpen=0;
+  for(const [a,b,from,to] of phases){
+    if(t>=a && t<b){
+      const p=(t-a)/(b-a);
+      const eased=p*p*(3-2*p);
+      eyeOpen=THREE.MathUtils.lerp(from,to,eased);
+      break;
+    }
   }
-  const riseStart=3.8, riseEnd=6.8;
-  if(t>=riseStart&&t<riseEnd){
+  if(t>=2.70) eyeOpen=1;
+  const lid=50*(1-eyeOpen);
+  eyelidTop.style.height=lid+'%';
+  eyelidBottom.style.height=lid+'%';
+
+  // After the last blink, the child slowly raises their head and body.
+  const riseStart=2.70, riseEnd=6.30;
+  if(t>=riseStart && t<riseEnd){
     const p=THREE.MathUtils.smoothstep(t,riseStart,riseEnd);
-    camera.position.y=0.72+(1.55-0.72)*p;
-    camera.position.z=-0.45+0.12*p;
-    camera.rotation.x=THREE.MathUtils.lerp(0,-0.015,p);
-  }
-  const lookStart=6.8,lookEnd=9.8;
-  if(t>=lookStart&&t<lookEnd){
-    const p=(t-lookStart)/(lookEnd-lookStart);
-    const sweep=Math.sin(p*Math.PI*2)*0.28;
-    yaw=0.05+sweep;
-    pitch=-0.015+Math.sin(p*Math.PI)*0.035;
+    camera.position.x=THREE.MathUtils.lerp(-1.5,-0.15,p);
+    camera.position.y=THREE.MathUtils.lerp(0.88,1.55,p);
+    camera.position.z=THREE.MathUtils.lerp(-0.45,-0.38,p);
+    pitch=THREE.MathUtils.lerp(-1.0,-0.02,p);
+    yaw=THREE.MathUtils.lerp(0.05,0.02,p);
     camera.rotation.set(pitch,yaw,0,'YXZ');
   }
+
+  // A slow, natural scan of the room.
+  const lookStart=6.30, lookEnd=10.80;
+  if(t>=lookStart && t<lookEnd){
+    const p=(t-lookStart)/(lookEnd-lookStart);
+    const sweep=Math.sin(p*Math.PI*2)*0.55;
+    const nod=Math.sin(p*Math.PI*2+0.5)*0.035;
+    yaw=0.02+sweep;
+    pitch=-0.02+nod;
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+  }
+
   if(t>=lookEnd){
-    waking=false; started=true; wakeOverlay.classList.remove('active');
-    eyelidTop.style.height='0%'; eyelidBottom.style.height='0%';
-    camera.position.y=1.55; camera.position.z=-0.33;
+    waking=false;
+    started=true;
+    wakeOverlay.classList.remove('active');
+    eyelidTop.style.height='0%';
+    eyelidBottom.style.height='0%';
+    camera.position.set(-0.15,1.55,-0.38);
+    camera.rotation.set(pitch,yaw,0,'YXZ');
     hint.textContent='';
   }
 }
@@ -218,9 +258,10 @@ function animate(){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
     if(dir.lengthSq()>0){dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);velocity.lerp(dir.multiplyScalar(2.0),1-Math.pow(0.001,dt));}
     else velocity.multiplyScalar(Math.pow(0.001,dt));
-    camera.position.addScaledVector(velocity,dt);
-    camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.0,3.0);
-    camera.position.z=THREE.MathUtils.clamp(camera.position.z,-2.9,2.9);
+    const next=camera.position.clone().addScaledVector(velocity,dt);
+    next.x=THREE.MathUtils.clamp(next.x,-3.0,3.0);
+    next.z=THREE.MathUtils.clamp(next.z,-2.9,2.9);
+    moveWithCollision(next);
     camera.position.y=1.55;
     camera.rotation.set(pitch,yaw,0,'YXZ');
     if(!doorEvent && camera.position.distanceTo(new THREE.Vector3(2.9,1.55,2.8))<1.45) triggerKnock();
