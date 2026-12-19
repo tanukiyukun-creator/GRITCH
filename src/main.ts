@@ -125,95 +125,70 @@ const hand=box(2.65,2.62,-3.39,0.04,0.48,0.03,darkMat);hand.rotation.z=0.35;
 box(-0.25,1.55,-3.34,0.9,0.7,0.05,mat(0x3a302b));
 box(-0.25,1.55,-3.30,0.78,0.58,0.03,mat(0x9b8e7d));
 
-// TITLE SCENE — old domestic 3D psychological-horror presentation
-const titleFloor=box(10,-0.08,-0.6,16,0.16,12,mat(0x403b35));
-box(10,2.85,-6.25,16,5.8,0.16,mat(0x625c52));
-box(2.05,2.85,-0.6,0.16,12,5.8,mat(0x4f4a43));
-box(17.95,2.85,-0.6,0.16,12,5.8,mat(0x4f4a43));
-box(10,5.7,-0.6,16,0.16,12,mat(0x20201e));
+// TITLE SCENE — darkness, a single unreliable ceiling light, almost nothing else
+const titleFloor=box(10,-0.08,-0.6,16,0.16,12,mat(0x161714));
+box(10,2.85,-6.25,16,5.8,0.16,mat(0x191b18));
+box(2.05,2.85,-0.6,0.16,5.8,12,mat(0x171916));
+box(17.95,2.85,-0.6,0.16,5.8,12,mat(0x171916));
+box(10,5.7,-0.6,16,0.16,12,mat(0x090a09));
 
-// Slightly uneven rug
-const rugMat=mat(0x4b4741);
-box(9.7,0.025,0.25,5.2,0.04,3.15,rugMat);
+// One barely visible ceiling fixture. Its light is the only meaningful light in the title scene.
+const titleBulb=new THREE.Mesh(
+  new THREE.SphereGeometry(0.10,8,6),
+  new THREE.MeshBasicMaterial({color:0xd7c69a})
+);
+titleBulb.position.set(10,5.18,0.2);
+scene.add(titleBulb);
+const titleFlicker=new THREE.PointLight(0xffdfaa,0.0,5.8);
+titleFlicker.position.set(10,5.05,0.2);
+scene.add(titleFlicker);
 
-// Sofa — chunky late-90s/early-2000s proportions
-box(7.55,0.62,1.05,4.25,0.42,1.05,mat(0x514d47));
-box(7.55,1.18,1.42,4.15,0.82,0.34,mat(0x494641));
-box(5.63,0.88,1.05,0.42,0.78,1.08,mat(0x45423d));
-box(9.48,0.88,1.05,0.42,0.78,1.08,mat(0x45423d));
-box(6.4,0.88,0.58,0.7,0.18,0.7,mat(0x5a5148));
+// Old fluorescent fixture silhouette.
+box(10,5.30,0.2,1.05,0.06,0.12,mat(0x292a26));
 
-// CRT television
-box(12.35,0.62,-3.05,2.85,0.18,0.68,mat(0x302d29));
-box(12.35,1.85,-3.28,2.55,1.55,0.48,mat(0x1c1d1c));
-const tvScreen=new THREE.Mesh(new THREE.BoxGeometry(2.18,1.16,0.08),mat(0x73786f,0.7));
-tvScreen.position.set(12.35,1.87,-3.52);scene.add(tvScreen);
-box(12.35,0.88,-3.28,0.5,0.12,0.55,mat(0x262522));
-const tvLight=new THREE.PointLight(0x9aa39b,0.55,6);tvLight.position.set(12.35,1.9,-2.65);scene.add(tvLight);
+// Keep the room almost completely black. A few silhouettes are barely readable.
+box(7.7,0.55,1.0,3.8,0.35,1.0,mat(0x252621));       // sofa silhouette
+box(12.7,0.65,-2.55,2.2,0.16,0.65,mat(0x20211e));   // TV stand
+box(12.7,1.65,-2.78,2.0,1.25,0.38,mat(0x111210));   // CRT
+box(10.0,0.55,-0.35,2.4,0.12,1.15,mat(0x25231f));   // table
+box(14.2,1.5,2.95,1.2,3.0,0.12,mat(0x22221e));      // entrance door
+box(7.0,2.7,3.65,3.6,2.4,0.06,mat(0x151814));       // dark window
+box(6.15,0.42,-2.3,0.58,0.75,0.28,mat(0x20231f));   // school bag
 
-// TV antenna / little remote
-const antenna1=box(11.75,2.72,-3.28,0.04,0.65,0.04,mat(0x282725));antenna1.rotation.z=-0.35;
-const antenna2=box(12.95,2.72,-3.28,0.04,0.65,0.04,mat(0x282725));antenna2.rotation.z=0.35;
-box(11.05,0.74,-2.55,0.28,0.05,0.12,mat(0x171716));
+// Tiny domestic details only appear when the bulb comes back on.
+box(10.0,0.67,-0.35,0.05,0.02,0.05,mat(0x5b4b3d));
+const titlePhoto=box(7.05,1.30,-3.70,0.68,0.52,0.04,mat(0x27251f));
 
-// Coffee table, breakfast and newspaper
-box(10.0,0.58,-0.15,2.65,0.14,1.3,mat(0x57463b));
-for(const x of [8.95,11.05]) box(x,0.29,-0.15,0.12,0.58,0.12,mat(0x57463b));
-box(10.0,0.29,0.34,0.12,0.58,0.12,mat(0x57463b));
-const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.035,16),mat(0xc9c4b7));
-plate.position.set(9.65,0.68,-0.18);scene.add(plate);
-const breakfast=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.14,0.055,12),mat(0x8d6c48));
-breakfast.position.set(9.65,0.73,-0.18);scene.add(breakfast);
-const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.085,0.17,10),mat(0xe4dfd3));
-cup.position.set(10.35,0.75,0.05);scene.add(cup);
-box(10.85,0.68,-0.2,0.72,0.025,0.5,mat(0xb9b2a3));
-
-// Father's work items — ordinary clues
-box(13.55,0.76,-2.2,0.82,0.06,0.56,mat(0x252625));
-box(13.55,0.93,-2.2,0.55,0.28,0.05,mat(0x3b3d3a));
-box(13.55,0.75,-1.72,0.48,0.06,0.28,mat(0x8c8b82));
-
-// Morning window, curtains and distant apartments
-box(7.15,2.95,3.72,4.15,2.9,0.08,mat(0x202728));
-box(7.15,2.95,3.65,3.75,2.52,0.04,mat(0x89938f,0.35));
-box(5.25,2.95,3.58,0.3,3.0,0.12,mat(0x766c61));
-box(9.05,2.95,3.58,0.3,3.0,0.12,mat(0x766c61));
-for(let i=0;i<7;i++) for(let j=0;j<4;j++){
-  const b=box(5.15+i*0.7,1.1+j*0.68,3.42,0.48,0.5,0.08,mat(j===1?0x72756f:0x5f6460));
-  b.castShadow=false;
+// Unstable light state. The title screen should feel like the player is standing
+// in a real apartment with the electricity failing, not looking at a showroom.
+let flickerNext=performance.now()+900;
+let flickerUntil=0;
+let flickerPower=0;
+function updateTitleLight(now:number){
+  if(now>=flickerNext){
+    const duration=90+Math.random()*170;
+    flickerUntil=now+duration;
+    flickerNext=now+1100+Math.random()*3200;
+    // Mostly weak flashes, occasionally a short full illumination.
+    flickerPower=Math.random()<0.18 ? 0.95 : 0.38+Math.random()*0.34;
+  }
+  if(now<flickerUntil){
+    titleFlicker.intensity=flickerPower;
+  }else{
+    titleFlicker.intensity=0.0;
+  }
+  // A second tiny irregular pulse makes the bulb feel electrically unstable.
+  if(titleFlicker.intensity>0){
+    titleFlicker.intensity*=0.78+Math.random()*0.22;
+  }
 }
-box(7.15,4.42,3.56,4.0,0.08,0.12,mat(0x3b3834));
 
-// Apartment entrance door + mail/keys
-const titleDoor=box(13.95,1.55,2.95,1.35,3.1,0.13,mat(0x5b4b40));
-box(13.95,2.55,2.87,0.72,0.95,0.03,mat(0x423a33));
-const titleKnob=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,8),mat(0xb3a27e));
-titleKnob.position.set(13.48,1.48,2.82);scene.add(titleKnob);
-box(13.05,0.95,2.55,0.45,0.05,0.18,mat(0x242423));
-box(13.28,1.08,2.55,0.08,0.2,0.03,mat(0xaaa28f));
+// Lighting deliberately keeps the title scene nearly black.
+const titleCool=new THREE.DirectionalLight(0x66705c,0.035);
+titleCool.position.set(7,5,5);scene.add(titleCool);
+const titleWarm=new THREE.PointLight(0xffc994,0.025,4);
+titleWarm.position.set(10,2.0,0.2);scene.add(titleWarm);
 
-// Floor lamp and warm pool of light
-box(5.95,1.48,1.95,0.07,2.95,0.07,mat(0x373633));
-const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.3,0.42,12),mat(0xb2a58f));
-lamp.position.set(5.95,2.98,1.95);scene.add(lamp);
-const lampLight=new THREE.PointLight(0xffd4a0,0.48,4.8);lampLight.position.set(5.95,2.6,1.95);scene.add(lampLight);
-
-// Wall clock — slightly too early
-const titleClock=new THREE.Mesh(new THREE.CircleGeometry(0.34,20),mat(0xd0cbc0));
-titleClock.position.set(11.0,3.95,-3.78);titleClock.rotation.y=Math.PI;scene.add(titleClock);
-const clockHand=box(11.0,4.12,-3.84,0.035,0.28,0.025,darkMat);clockHand.rotation.z=0.6;
-
-// Family photo and a child's school bag in the living room
-box(7.05,1.28,-3.76,0.72,0.58,0.05,mat(0x3b322c));
-box(7.05,1.28,-3.72,0.61,0.46,0.025,mat(0x8e8171));
-const titleBag=box(6.15,0.45,-2.5,0.58,0.8,0.3,mat(0x30343a));
-box(6.15,0.9,-2.5,0.11,0.16,0.05,mat(0x45494b));
-
-// Lighting deliberately resembles old baked game lighting
-const titleCool=new THREE.DirectionalLight(0x9aaa86,0.72);
-titleCool.position.set(7,5,5);titleCool.castShadow=true;titleCool.shadow.mapSize.set(1024,1024);scene.add(titleCool);
-const titleWarm=new THREE.PointLight(0xffc994,0.34,8);
-titleWarm.position.set(9.5,2.3,0.4);scene.add(titleWarm);
 const keys={w:false,a:false,s:false,d:false};
 let yaw=0,pitch=0,started=false,doorEvent=false,knockTimer=0;
 const titleScreen=document.getElementById('title-screen')!;
@@ -384,8 +359,9 @@ function animate(){
   const dt=Math.min(clock3.getDelta(),0.05);
   if(waking) updateWake(performance.now());
   if(!started && !waking){
-    camera.position.set(10.55,1.58,7.35);
-    camera.rotation.set(-0.035,0.03,0,'YXZ');
+    updateTitleLight(performance.now());
+    camera.position.set(10.65,1.62,6.85);
+    camera.rotation.set(-0.025,0.02,0,'YXZ');
   }
   if(started){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
