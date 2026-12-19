@@ -90,15 +90,28 @@ box(0.9,1.18,-2.8,0.3,0.25,0.05,mat(0x343638));
 
 const keys={w:false,a:false,s:false,d:false};
 let yaw=0,pitch=0,started=false,doorEvent=false,knockTimer=0;
+const titleScreen=document.getElementById('title-screen')!;
+const startBtn=document.getElementById('start-btn')!;
+const loadBtn=document.getElementById('load-btn')!;
+const optionsBtn=document.getElementById('options-btn')!;
 let joyPointer:number|null=null,lookPointer:number|null=null;
 let joyCenter={x:0,y:0};
 const velocity=new THREE.Vector3();
 
-function fadeToRoom(){
+function startGame(){
+  if(started)return;
   fade.classList.add('on');
-  setTimeout(()=>{fade.classList.remove('on');started=true;hint.textContent='';},1900);
+  titleScreen.classList.add('hidden');
+  setTimeout(()=>{
+    started=true;
+    hint.textContent='';
+    fade.classList.remove('on');
+  },1900);
 }
-fadeToRoom();
+startBtn.addEventListener('click',startGame);
+startBtn.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')startGame();});
+loadBtn.addEventListener('click',()=>{hint.textContent='セーブデータがありません';});
+optionsBtn.addEventListener('click',()=>{hint.textContent='OPTIONSは準備中です';});
 
 addEventListener('keydown',e=>{
   if(e.key in keys)(keys as any)[e.key]=true;
