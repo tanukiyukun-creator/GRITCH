@@ -139,7 +139,8 @@ lampLight.position.set(13.8,2.65,1.9); scene.add(lampLight);
 // Small ordinary details
 box(6.2,0.9,-2.6,0.55,0.12,0.55,mat(0x6c584a));
 box(13.6,0.95,-2.8,0.55,0.1,0.4,mat(0x302e2b));
-\n// Door
+
+// Door
 const door=box(2.9,1.5,2.95,0.9,3.0,0.12,woodMat);
 const knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,8),mat(0xb5a17d));knob.position.set(2.55,1.45,2.82);scene.add(knob);
 
