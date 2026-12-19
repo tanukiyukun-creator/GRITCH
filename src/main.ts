@@ -87,67 +87,95 @@ const hand=box(2.65,2.62,-3.39,0.04,0.48,0.03,darkMat);hand.rotation.z=0.35;
 box(-0.25,1.55,-3.34,0.9,0.7,0.05,mat(0x3a302b));
 box(-0.25,1.55,-3.30,0.78,0.58,0.03,mat(0x9b8e7d));
 
-// Title scene: an ordinary apartment living room, deliberately low-poly and slightly dated.
-const titleFloor=box(10,-0.08,0,10,0.16,8,mat(0x3f3a35));
-box(10,2.8,-3.9,10,5.7,0.16,mat(0x625e57));
-box(5.05,2.8,0,0.16,8,5.7,mat(0x55514b));
-box(14.95,2.8,0,0.16,8,5.7,mat(0x55514b));
-box(10,5.65,0,10,0.16,8,mat(0x222221));
+// TITLE SCENE — old domestic 3D psychological-horror presentation
+const titleFloor=box(10,-0.08,0,10,0.16,8,mat(0x403b35));
+box(10,2.85,-3.9,10,5.8,0.16,mat(0x625c52));
+box(5.05,2.85,0,0.16,8,5.8,mat(0x4f4a43));
+box(14.95,2.85,0,0.16,8,5.8,mat(0x4f4a43));
+box(10,5.7,0,10,0.16,8,mat(0x20201e));
 
-// Sofa
-box(8.0,0.72,0.9,3.8,0.5,1.05,mat(0x514d49));
-box(8.0,1.18,1.25,3.8,0.95,0.35,mat(0x4a4743));
-box(6.25,0.92,0.9,0.35,0.8,1.05,mat(0x47443f));
-box(9.75,0.92,0.9,0.35,0.8,1.05,mat(0x47443f));
+// Slightly uneven rug
+const rugMat=mat(0x4b4741);
+box(9.7,0.025,0.25,5.2,0.04,3.15,rugMat);
 
-// TV and low cabinet
-box(12.25,1.15,-3.15,2.7,0.75,0.45,mat(0x332f2b));
-box(12.25,2.35,-3.38,2.45,1.45,0.18,mat(0x191a19));
-box(12.25,2.35,-3.27,2.18,1.18,mat(0x6f766f,0.65));
-box(12.25,2.35,-3.16,0.18,0.75,0.04,mat(0x8c9189));
-const tvLight=new THREE.PointLight(0x9da7a0,0.75,6);
-tvLight.position.set(12.25,2.35,-2.5); scene.add(tvLight);
+// Sofa — chunky late-90s/early-2000s proportions
+box(7.55,0.62,1.05,4.25,0.42,1.05,mat(0x514d47));
+box(7.55,1.18,1.42,4.15,0.82,0.34,mat(0x494641));
+box(5.63,0.88,1.05,0.42,0.78,1.08,mat(0x45423d));
+box(9.48,0.88,1.05,0.42,0.78,1.08,mat(0x45423d));
+box(6.4,0.88,0.58,0.7,0.18,0.7,mat(0x5a5148));
 
-// Coffee table and breakfast
-box(10.0,0.55,-0.05,2.5,0.12,1.25,mat(0x59483d));
-box(10.0,0.25,-0.05,0.12,0.55,0.12,mat(0x59483d));
-box(8.95,0.25,-0.05,0.12,0.55,0.12,mat(0x59483d));
-box(11.05,0.25,-0.05,0.12,0.55,0.12,mat(0x59483d));
-box(10.0,0.72,-0.05,0.7,0.08,0.5,mat(0xddd5c4));
-const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.035,16),mat(0xc9c4b7));
-plate.position.set(10.0,0.79,-0.05); scene.add(plate);
-const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.16,10),mat(0xebe7da));
-cup.position.set(10.45,0.86,0.08); scene.add(cup);
+// CRT television
+box(12.35,0.62,-3.05,2.85,0.18,0.68,mat(0x302d29));
+box(12.35,1.85,-3.28,2.55,1.55,0.48,mat(0x1c1d1c));
+const tvScreen=new THREE.Mesh(new THREE.BoxGeometry(2.18,1.16,0.08),mat(0x73786f,0.7));
+tvScreen.position.set(12.35,1.87,-3.52);scene.add(tvScreen);
+box(12.35,0.88,-3.28,0.5,0.12,0.55,mat(0x262522));
+const tvLight=new THREE.PointLight(0x9aa39b,0.55,6);tvLight.position.set(12.35,1.9,-2.65);scene.add(tvLight);
 
-// Morning window and distant apartment blocks
-box(7.2,2.9,3.72,3.7,2.8,0.08,mat(0x202729));
-box(7.2,2.9,3.66,3.35,2.45,0.04,mat(0x8b9895,0.35));
-box(7.2,2.9,3.60,0.07,2.5,0.1,mat(0x403d38));
-box(7.2,2.9,3.60,3.4,0.07,0.1,mat(0x403d38));
-for(let i=0;i<5;i++) for(let j=0;j<3;j++){
-  const b=box(5.4+i*0.95,1.2+j*0.72,3.45,0.55,0.55,0.08,mat(j===1?0x767a75:0x666b67));
+// TV antenna / little remote
+const antenna1=box(11.75,2.72,-3.28,0.04,0.65,0.04,mat(0x282725));antenna1.rotation.z=-0.35;
+const antenna2=box(12.95,2.72,-3.28,0.04,0.65,0.04,mat(0x282725));antenna2.rotation.z=0.35;
+box(11.05,0.74,-2.55,0.28,0.05,0.12,mat(0x171716));
+
+// Coffee table, breakfast and newspaper
+box(10.0,0.58,-0.15,2.65,0.14,1.3,mat(0x57463b));
+for(const x of [8.95,11.05]) box(x,0.29,-0.15,0.12,0.58,0.12,mat(0x57463b));
+box(10.0,0.29,0.34,0.12,0.58,0.12,mat(0x57463b));
+const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.035,16),mat(0xc9c4b7));
+plate.position.set(9.65,0.68,-0.18);scene.add(plate);
+const breakfast=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.14,0.055,12),mat(0x8d6c48));
+breakfast.position.set(9.65,0.73,-0.18);scene.add(breakfast);
+const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.085,0.17,10),mat(0xe4dfd3));
+cup.position.set(10.35,0.75,0.05);scene.add(cup);
+box(10.85,0.68,-0.2,0.72,0.025,0.5,mat(0xb9b2a3));
+
+// Father's work items — ordinary clues
+box(13.55,0.76,-2.2,0.82,0.06,0.56,mat(0x252625));
+box(13.55,0.93,-2.2,0.55,0.28,0.05,mat(0x3b3d3a));
+box(13.55,0.75,-1.72,0.48,0.06,0.28,mat(0x8c8b82));
+
+// Morning window, curtains and distant apartments
+box(7.15,2.95,3.72,4.15,2.9,0.08,mat(0x202728));
+box(7.15,2.95,3.65,3.75,2.52,0.04,mat(0x89938f,0.35));
+box(5.25,2.95,3.58,0.3,3.0,0.12,mat(0x766c61));
+box(9.05,2.95,3.58,0.3,3.0,0.12,mat(0x766c61));
+for(let i=0;i<7;i++) for(let j=0;j<4;j++){
+  const b=box(5.15+i*0.7,1.1+j*0.68,3.42,0.48,0.5,0.08,mat(j===1?0x72756f:0x5f6460));
   b.castShadow=false;
 }
+box(7.15,4.42,3.56,4.0,0.08,0.12,mat(0x3b3834));
 
-// Floor lamp
-box(13.8,1.45,1.9,0.08,2.9,0.08,mat(0x3a3936));
-const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.28,0.38,12),mat(0xb8ad98));
-lamp.position.set(13.8,2.9,1.9); scene.add(lamp);
-const lampLight=new THREE.PointLight(0xffd7a1,0.55,4);
-lampLight.position.set(13.8,2.65,1.9); scene.add(lampLight);
+// Apartment entrance door + mail/keys
+const titleDoor=box(13.95,1.55,2.95,1.35,3.1,0.13,mat(0x5b4b40));
+box(13.95,2.55,2.87,0.72,0.95,0.03,mat(0x423a33));
+const titleKnob=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,8),mat(0xb3a27e));
+titleKnob.position.set(13.48,1.48,2.82);scene.add(titleKnob);
+box(13.05,0.95,2.55,0.45,0.05,0.18,mat(0x242423));
+box(13.28,1.08,2.55,0.08,0.2,0.03,mat(0xaaa28f));
 
-// Small ordinary details
-box(6.2,0.9,-2.6,0.55,0.12,0.55,mat(0x6c584a));
-box(13.6,0.95,-2.8,0.55,0.1,0.4,mat(0x302e2b));
+// Floor lamp and warm pool of light
+box(5.95,1.48,1.95,0.07,2.95,0.07,mat(0x373633));
+const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.3,0.42,12),mat(0xb2a58f));
+lamp.position.set(5.95,2.98,1.95);scene.add(lamp);
+const lampLight=new THREE.PointLight(0xffd4a0,0.48,4.8);lampLight.position.set(5.95,2.6,1.95);scene.add(lampLight);
 
-// Door
-const door=box(2.9,1.5,2.95,0.9,3.0,0.12,woodMat);
-const knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,8),mat(0xb5a17d));knob.position.set(2.55,1.45,2.82);scene.add(knob);
+// Wall clock — slightly too early
+const titleClock=new THREE.Mesh(new THREE.CircleGeometry(0.34,20),mat(0xd0cbc0));
+titleClock.position.set(11.0,3.95,-3.78);titleClock.rotation.y=Math.PI;scene.add(titleClock);
+const clockHand=box(11.0,4.12,-3.84,0.035,0.28,0.025,darkMat);clockHand.rotation.z=0.6;
 
-// Small objects
-box(0.9,1.0,-2.8,0.5,0.05,0.35,mat(0xb5b1a4));
-box(0.9,1.18,-2.8,0.3,0.25,0.05,mat(0x343638));
+// Family photo and a child's school bag in the living room
+box(7.05,1.28,-3.76,0.72,0.58,0.05,mat(0x3b322c));
+box(7.05,1.28,-3.72,0.61,0.46,0.025,mat(0x8e8171));
+const titleBag=box(6.15,0.45,-2.5,0.58,0.8,0.3,mat(0x30343a));
+box(6.15,0.9,-2.5,0.11,0.16,0.05,mat(0x45494b));
 
+// Lighting deliberately resembles old baked game lighting
+const titleCool=new THREE.DirectionalLight(0xc8d1cd,0.9);
+titleCool.position.set(7,5,5);titleCool.castShadow=true;titleCool.shadow.mapSize.set(1024,1024);scene.add(titleCool);
+const titleWarm=new THREE.PointLight(0xffc994,0.34,8);
+titleWarm.position.set(9.5,2.3,0.4);scene.add(titleWarm);
 const keys={w:false,a:false,s:false,d:false};
 let yaw=0,pitch=0,started=false,doorEvent=false,knockTimer=0;
 const titleScreen=document.getElementById('title-screen')!;
