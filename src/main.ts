@@ -345,7 +345,11 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock3.getDelta(),0.05);
   if(waking) updateWake(performance.now());
-  if(!started && !waking){ camera.position.set(10.2,1.72,6.4); camera.lookAt(10.2,1.45,0.4); }
+  if(!started && !waking){
+    const t=performance.now()*0.00025;
+    camera.position.set(10.65+Math.sin(t)*0.035,1.64+Math.sin(t*1.7)*0.012,6.45+Math.cos(t)*0.03);
+    camera.lookAt(10.35,1.48,-0.35);
+  }
   if(started){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
     if(dir.lengthSq()>0){dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);velocity.lerp(dir.multiplyScalar(2.0),1-Math.pow(0.001,dt));}
