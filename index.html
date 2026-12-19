@@ -897,10 +897,160 @@
     // ---------- Build Scene 2 & 3: Protagonist's Bedroom ----------
     const interactables = [];
     let bedroomDoorMesh = null;
+    let motherGroup = null;
+    let motherBodyMesh = null;
+    let motherVisible = false;
 
     function registerInteractable(mesh, id, label, onInteract) {
       mesh.userData = { id, label, onInteract };
       interactables.push(mesh);
+    }
+
+    // ---------- Mother Character ----------
+    // Intentionally stylized like an old low-poly Japanese horror game:
+    // simple face, oversized head, blocky limbs, muted clothes, soft uncanny smile.
+    function buildMother() {
+      motherGroup = new THREE.Group();
+      motherGroup.position.set(1.25, 0, 1.96);
+      motherGroup.rotation.y = Math.PI;
+      motherGroup.visible = false;
+      bedroomScene.add(motherGroup);
+
+      const skin = lambert({ color: 0xc39a78 });
+      const hair = lambert({ color: 0x211b18 });
+      const blouse = lambert({ color: 0x7a3b35 });
+      const apron = lambert({ color: 0xb7a57b });
+      const skirt = lambert({ color: 0x403a31 });
+      const dark = lambert({ color: 0x161714 });
+
+      // Skirt / lower body
+      const skirtMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.34, 0.48, 0.68, 6),
+        skirt
+      );
+      skirtMesh.position.y = 0.55;
+      motherGroup.add(skirtMesh);
+
+      // Torso
+      motherBodyMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.29, 0.38, 0.7, 6),
+        blouse
+      );
+      motherBodyMesh.position.y = 1.12;
+      motherGroup.add(motherBodyMesh);
+
+      // Apron front
+      const apronMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.64, 0.075),
+        apron
+      );
+      apronMesh.position.set(0, 1.08, -0.315);
+      motherGroup.add(apronMesh);
+
+      // Apron straps
+      for (const x of [-0.18, 0.18]) {
+        const strap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.075, 0.58, 0.065),
+          apron
+        );
+        strap.position.set(x, 1.38, -0.31);
+        strap.rotation.z = x < 0 ? -0.12 : 0.12;
+        motherGroup.add(strap);
+      }
+
+      // Arms
+      for (const x of [-0.38, 0.38]) {
+        const arm = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.095, 0.12, 0.72, 6),
+          blouse
+        );
+        arm.position.set(x, 1.08, -0.005);
+        arm.rotation.z = x < 0 ? -0.08 : 0.08;
+        motherGroup.add(arm);
+
+        const hand = new THREE.Mesh(
+          new THREE.SphereGeometry(0.105, 6, 4),
+          skin
+        );
+        hand.position.set(x * 1.02, 0.73, -0.01);
+        motherGroup.add(hand);
+      }
+
+      // Neck
+      const neck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.105, 0.12, 0.16, 6),
+        skin
+      );
+      neck.position.y = 1.56;
+      motherGroup.add(neck);
+
+      // Hair mass first, then face over it.
+      const hairBack = new THREE.Mesh(
+        new THREE.SphereGeometry(0.34, 8, 6),
+        hair
+      );
+      hairBack.scale.set(1.0, 1.12, 0.92);
+      hairBack.position.set(0, 1.86, 0.01);
+      motherGroup.add(hairBack);
+
+      const face = new THREE.Mesh(
+        new THREE.SphereGeometry(0.265, 8, 6),
+        skin
+      );
+      face.scale.set(1.0, 1.08, 0.72);
+      face.position.set(0, 1.86, -0.225);
+      motherGroup.add(face);
+
+      // Side hair blocks give the silhouette the old-game, hand-built look.
+      for (const x of [-0.29, 0.29]) {
+        const sideHair = new THREE.Mesh(
+          new THREE.BoxGeometry(0.105, 0.43, 0.20),
+          hair
+        );
+        sideHair.position.set(x, 1.83, -0.10);
+        motherGroup.add(sideHair);
+      }
+
+      // Very simple dark eyes: deliberately oversized and slightly uneven.
+      for (const x of [-0.095, 0.095]) {
+        const eye = new THREE.Mesh(
+          new THREE.SphereGeometry(0.035, 5, 4),
+          dark
+        );
+        eye.scale.set(0.8, 1.35, 0.7);
+        eye.position.set(x, 1.89, -0.445);
+        motherGroup.add(eye);
+      }
+
+      // Tiny nose + small smile.
+      const nose = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.035, 0.035),
+        skin
+      );
+      nose.position.set(0, 1.835, -0.462);
+      motherGroup.add(nose);
+
+      const smile = new THREE.Mesh(
+        new THREE.BoxGeometry(0.105, 0.018, 0.018),
+        dark
+      );
+      smile.position.set(0, 1.765, -0.456);
+      smile.rotation.z = -0.05;
+      motherGroup.add(smile);
+
+      // Mother remains motionless until the player opens the door.
+      registerInteractable(motherBodyMesh, 'mother', '母', () => {
+        showSubtitle('母「おはよう。……今日は学校、行かないの？」', 5200);
+        markInspected('mother');
+      });
+    }
+
+    function revealMother() {
+      if (!motherGroup || motherVisible) return;
+      motherVisible = true;
+      motherGroup.visible = true;
+      if (bedroomDoorMesh) bedroomDoorMesh.visible = false;
+      showSubtitle('母「おはよう」', 3600);
     }
 
     function buildBedroomScene() {
@@ -1065,9 +1215,11 @@
         if (!doorUnlocked) {
           showSubtitle('廊下に続くドアだ。今は静かだ。');
         } else {
-          startEnding();
+          revealMother();
         }
       });
+
+      buildMother();
     }
 
     // ---------- UI Helpers ----------
@@ -1395,6 +1547,8 @@
         doorUnlocked = true;
         gameState = STATE.EXPLORE;
         updateTouchVisibility();
+        // The mother is not shown immediately. The player has to open the door.
+        showSubtitle('ドアの向こうから、気配がする。', 3600);
       }
     }
 
