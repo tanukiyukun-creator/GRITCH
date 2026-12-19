@@ -598,7 +598,6 @@
       }
       addDirtyNoise(ctx, s, 30, 0.18);
     }, 128, 3, 3);
-
     // Ceiling stained concrete/tile
     const ceilTex = makeCanvasTexture((ctx, s) => {
       ctx.fillStyle = '#535447';
@@ -998,3 +997,582 @@
       bedroomScene.add(randoseru);
       registerInteractable(randoseru, 'bag', 'ランドセル', () => {
         showSubtitle('明日の準備はしてあるのに、今日は行かなくていいらしい。');
+        markInspected('bag');
+      });
+
+      // Closet (east wall, back)
+      const closet = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.05, 1.15), lambert({ map: woodTex }));
+      closet.position.set(2.0, 1.025, -0.55);
+      bedroomScene.add(closet);
+
+      // Window with curtains & muted gray-green outside glow (west wall)
+      const winOuter = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.05), new THREE.MeshBasicMaterial({ color: 0x6f7660 }));
+      winOuter.rotation.y = Math.PI / 2;
+      winOuter.position.set(-2.27, 1.52, -0.35);
+      bedroomScene.add(winOuter);
+
+      const curMat = lambert({ color: 0x5b5d4d });
+      const curL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.35, 0.28), curMat);
+      curL.position.set(-2.22, 1.48, -1.05);
+      bedroomScene.add(curL);
+      const curR = curL.clone();
+      curR.position.z = 0.35;
+      bedroomScene.add(curR);
+      registerInteractable(winOuter, 'window', '窓', () => {
+        showSubtitle('曇った朝。外のマンションは静まり返っている。');
+        markInspected('window');
+      });
+
+      // Wall Clock (north wall)
+      const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 16), lambert({ map: clockTex }));
+      clock.rotation.x = Math.PI / 2;
+      clock.position.set(0.65, 1.92, -2.17);
+      bedroomScene.add(clock);
+      registerInteractable(clock, 'clock', '時計', () => {
+        showSubtitle('針は7時42分を指している。……でも、音が聞こえない。');
+        markInspected('clock');
+      });
+
+      // Framed Family Photo (on desk / north wall side)
+      const photoFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.04), lambert({ color: 0x2d241b }));
+      photoFrame.position.set(0.95, 0.87, -2.02);
+      bedroomScene.add(photoFrame);
+      const photoFace = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.21), lambert({ map: photoTex }));
+      photoFace.position.set(0.95, 0.87, -1.995);
+      bedroomScene.add(photoFace);
+      registerInteractable(photoFrame, 'photo', '家族写真', () => {
+        showSubtitle('みんな笑っている写真。……自分の顔だけ、少しぼやけて見える。');
+        markInspected('photo');
+      });
+
+      // Small toys on floor
+      const toyBlock1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), lambert({ color: 0x625037 }));
+      toyBlock1.position.set(-0.35, 0.07, 0.85);
+      toyBlock1.rotation.y = 0.4;
+      bedroomScene.add(toyBlock1);
+      const toyBlock2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.12), lambert({ color: 0x414d3d }));
+      toyBlock2.position.set(-0.18, 0.05, 0.96);
+      bedroomScene.add(toyBlock2);
+
+      // Bedroom Door leading to hallway (south-east wall)
+      bedroomDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.02, 0.08), lambert({ color: 0x3b3126 }));
+      bedroomDoorMesh.position.set(1.25, 1.01, 2.15);
+      bedroomScene.add(bedroomDoorMesh);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), lambert({ color: 0x8d835d }));
+      knob.position.set(0.9, 0.98, 2.09);
+      bedroomScene.add(knob);
+      registerInteractable(bedroomDoorMesh, 'door', 'ドア', () => {
+        if (!doorUnlocked) {
+          showSubtitle('廊下に続くドアだ。今は静かだ。');
+        } else {
+          startEnding();
+        }
+      });
+    }
+
+    // ---------- UI Helpers ----------
+    function showSubtitle(text, duration = 4200) {
+      subtitleBox.textContent = text;
+      subtitleBox.style.display = 'block';
+      if (subtitleTimer) clearTimeout(subtitleTimer);
+      subtitleTimer = setTimeout(() => {
+        subtitleBox.style.display = 'none';
+      }, duration);
+    }
+
+    function markInspected(id) {
+      inspectedIds.add(id);
+      if (gameState === STATE.EXPLORE && !doorEventTriggered && inspectedIds.size >= 2) {
+        setTimeout(() => {
+          if (gameState === STATE.EXPLORE && !doorEventTriggered) triggerDoorEvent();
+        }, 1800);
+      }
+    }
+
+    function setFade(opacity) {
+      fadeOverlay.style.opacity = String(opacity);
+    }
+
+    // ---------- Player Movement & Camera ----------
+    let yaw = 0;
+    let pitch = 0;
+    const keys = {};
+    let joystickVec = { x: 0, y: 0 };
+    let footstepTimer = 0;
+
+    function applyCameraRotation() {
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+      camera.rotation.z = 0;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE' && gameState === STATE.EXPLORE) {
+        tryInteract();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    // PC Mouse Look (Pointer Lock + fallback drag)
+    let isDraggingLook = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+
+    canvas.addEventListener('click', () => {
+      initAudio();
+      if (gameState === STATE.EXPLORE && !settings.forceTouch && document.pointerLockElement !== canvas) {
+        if (canvas.requestPointerLock) canvas.requestPointerLock();
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDraggingLook = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isDraggingLook = false; });
+
+    window.addEventListener('mousemove', (e) => {
+      if (gameState !== STATE.EXPLORE) return;
+      let dx = 0, dy = 0;
+      if (document.pointerLockElement === canvas) {
+        dx = e.movementX || 0;
+        dy = e.movementY || 0;
+      } else if (isDraggingLook) {
+        dx = e.clientX - lastMouseX;
+        dy = e.clientY - lastMouseY;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+      } else {
+        return;
+      }
+      yaw -= dx * 0.0026 * settings.sensitivity;
+      pitch = Math.max(-1.25, Math.min(1.25, pitch - dy * 0.0026 * settings.sensitivity));
+      applyCameraRotation();
+    });
+
+    // Touch Controls (iPad)
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const lookZone = document.getElementById('look-zone');
+    const touchEBtn = document.getElementById('touch-e-btn');
+
+    let joyId = null, joyCenter = { x: 0, y: 0 };
+    joystickZone.addEventListener('touchstart', (e) => {
+      initAudio();
+      const t = e.changedTouches[0];
+      joyId = t.identifier;
+      const r = joystickZone.getBoundingClientRect();
+      joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, { passive: false });
+
+    joystickZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyId) {
+          const maxR = 38;
+          let dx = t.clientX - joyCenter.x;
+          let dy = t.clientY - joyCenter.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          joystickVec.x = dx / maxR;
+          joystickVec.y = dy / maxR;
+        }
+      }
+    }, { passive: false });
+
+    function endJoy(e) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyId) {
+          joyId = null;
+          joystickKnob.style.transform = `translate(0px, 0px)`;
+          joystickVec.x = 0;
+          joystickVec.y = 0;
+        }
+      }
+    }
+    joystickZone.addEventListener('touchend', endJoy);
+    joystickZone.addEventListener('touchcancel', endJoy);
+    let lookId = null, lastTouch = { x: 0, y: 0 };
+    lookZone.addEventListener('touchstart', (e) => {
+      initAudio();
+      const t = e.changedTouches[0];
+      lookId = t.identifier;
+      lastTouch = { x: t.clientX, y: t.clientY };
+    }, { passive: false });
+
+    lookZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (gameState !== STATE.EXPLORE) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookId) {
+          const dx = t.clientX - lastTouch.x;
+          const dy = t.clientY - lastTouch.y;
+          lastTouch = { x: t.clientX, y: t.clientY };
+          yaw -= dx * 0.0055 * settings.sensitivity;
+          pitch = Math.max(-1.25, Math.min(1.25, pitch - dy * 0.0055 * settings.sensitivity));
+          applyCameraRotation();
+        }
+      }
+    }, { passive: false });
+
+    lookZone.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) { if (t.identifier === lookId) lookId = null; }
+    });
+
+    touchEBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      initAudio();
+      if (gameState === STATE.EXPLORE) tryInteract();
+    }, { passive: false });
+
+    function updateTouchVisibility() {
+      const show = (gameState === STATE.EXPLORE) && settings.forceTouch;
+      touchControls.style.display = show ? 'block' : 'none';
+      pcHint.style.display = settings.forceTouch ? 'none' : 'block';
+    }
+
+    // Raycaster for interactions
+    const raycaster = new THREE.Raycaster();
+    function updateInteractableTarget() {
+      raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      if (hits.length > 0 && hits[0].distance < 2.2) {
+        activeInteractable = hits[0].object;
+        crosshair.classList.add('active');
+        interactHint.textContent = `[E] ${activeInteractable.userData.label}`;
+        interactHint.style.display = 'block';
+      } else {
+        activeInteractable = null;
+        crosshair.classList.remove('active');
+        interactHint.style.display = 'none';
+      }
+    }
+
+    function tryInteract() {
+      if (activeInteractable && activeInteractable.userData.onInteract) {
+        playClick();
+        activeInteractable.userData.onInteract();
+      }
+    }
+
+    // ---------- Wake-Up Sequence (Stepped 12fps retro feel) ----------
+    let wakeupElapsed = 0;
+
+    function startWakeupSequence() {
+      gameState = STATE.WAKEUP;
+      wakeupElapsed = 0;
+      titleUi.style.display = 'none';
+      hud.style.display = 'none';
+      touchControls.style.display = 'none';
+
+      // Start lying on bed looking up at ceiling (never clipping inside bed)
+      camera.position.set(-1.55, 0.88, -1.62);
+      yaw = -0.05;
+      pitch = 1.38; // straight up at ceiling
+      applyCameraRotation();
+
+      eyelidTop.style.height = '50vh';
+      eyelidBottom.style.height = '50vh';
+      setFade(0);
+    }
+
+    function updateWakeupStepped(dt) {
+      wakeupElapsed += dt;
+      const t = wakeupElapsed;
+
+      if (t < 1.2) {
+        // Blink open slightly
+        const p = t / 1.2;
+        const h = 50 * (1 - p * 0.72);
+        eyelidTop.style.height = `${h}vh`;
+        eyelidBottom.style.height = `${h}vh`;
+      } else if (t < 1.8) {
+        // Close again briefly
+        const p = (t - 1.2) / 0.6;
+        const h = 14 + p * 36;
+        eyelidTop.style.height = `${h}vh`;
+        eyelidBottom.style.height = `${h}vh`;
+      } else if (t < 2.8) {
+        // Open fully
+        const p = (t - 1.8) / 1.0;
+        const h = 50 * (1 - p);
+        eyelidTop.style.height = `${h}vh`;
+        eyelidBottom.style.height = `${h}vh`;
+      } else if (t < 3.6) {
+        // Deliberate pause looking at ceiling
+        eyelidTop.style.height = '0vh';
+        eyelidBottom.style.height = '0vh';
+      } else if (t < 5.6) {
+        // Slowly sit up from bed
+        const p = (t - 3.6) / 2.0;
+        camera.position.set(-1.55, 0.88 + p * 0.42, -1.62 + p * 0.35);
+        pitch = 1.38 - p * 1.42;
+        yaw = -0.05 - p * 0.45;
+        applyCameraRotation();
+      } else if (t < 6.5) {
+        // Pause
+      } else if (t < 7.6) {
+        // Stiff look left
+        const p = (t - 6.5) / 1.1;
+        yaw = -0.5 + p * 0.9;
+        applyCameraRotation();
+      } else if (t < 8.4) {
+        // Pause
+      } else if (t < 9.5) {
+        // Stiff look right toward room
+        const p = (t - 8.4) / 1.1;
+        yaw = 0.4 - p * 1.55;
+        applyCameraRotation();
+      } else if (t < 10.6) {
+        // Stand up beside bed
+        const p = (t - 9.5) / 1.1;
+        camera.position.set(-1.55 + p * 0.85, 1.3 + p * 0.16, -1.27 + p * 0.45);
+        pitch = -0.04;
+        applyCameraRotation();
+      } else {
+        // Hand control to player
+        gameState = STATE.EXPLORE;
+        exploreTime = 0;
+        hud.style.display = 'block';
+        updateTouchVisibility();
+        showSubtitle('……朝だ。静かすぎる気がする。', 3800);
+      }
+    }
+
+    // ---------- Door Knock Event ----------
+    let doorEventTimer = 0;
+    let doorStartYaw = 0;
+    let doorStartPitch = 0;
+    let knockStep = 0;
+
+    function triggerDoorEvent() {
+      doorEventTriggered = true;
+      gameState = STATE.DOOR_EVENT;
+      doorEventTimer = 0;
+      knockStep = 0;
+      doorStartYaw = yaw;
+      doorStartPitch = pitch;
+      crosshair.classList.remove('active');
+      interactHint.style.display = 'none';
+      if (document.pointerLockElement === canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+      playKnock(1.1);
+    }
+
+    function updateDoorEventStepped(dt) {
+      doorEventTimer += dt;
+      const t = doorEventTimer;
+
+      // Rapid knocking sequence
+      if (knockStep === 0 && t > 1.2) { knockStep = 1; playKnock(0.95); }
+      if (knockStep === 1 && t > 1.48) { knockStep = 2; playKnock(1.0); }
+      if (knockStep === 2 && t > 1.76) { knockStep = 3; playKnock(1.1); }
+      if (knockStep === 3 && t > 2.04) { knockStep = 4; playKnock(0.95); }
+
+      // Turn camera stiffly toward bedroom door (1.25, 1.0, 2.15)
+      if (t > 0.35 && t < 1.9) {
+        const targetPos = new THREE.Vector3(1.25, 1.35, 2.15);
+        const dir = targetPos.sub(camera.position).normalize();
+        const targetYaw = Math.atan2(-dir.x, -dir.z);
+        const targetPitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+        const p = Math.min(1, (t - 0.35) / 1.4);
+        yaw = doorStartYaw + (targetYaw - doorStartYaw) * p;
+        pitch = doorStartPitch + (targetPitch - doorStartPitch) * p;
+        applyCameraRotation();
+      }
+
+      if (knockStep === 4 && t > 3.1) {
+        knockStep = 5;
+        showSubtitle('母「……起きてる？」', 5200);
+      }
+
+      if (t > 4.6) {
+        doorUnlocked = true;
+        gameState = STATE.EXPLORE;
+        updateTouchVisibility();
+      }
+    }
+
+    // ---------- Ending ----------
+    function startEnding() {
+      gameState = STATE.ENDING;
+      hud.style.display = 'none';
+      touchControls.style.display = 'none';
+      if (document.pointerLockElement === canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+      setFade(1);
+      setTimeout(() => {
+        endingUi.style.display = 'flex';
+      }, 1700);
+    }
+
+    // ---------- Title UI Buttons ----------
+    document.getElementById('btn-start').addEventListener('click', () => {
+      initAudio();
+      playClick();
+      if (gameState !== STATE.TITLE) return;
+      gameState = STATE.TRANSITION_TO_BED;
+      setBulbBuzz(false);
+      setFade(1);
+      setTimeout(() => {
+        startWakeupSequence();
+      }, 1850);
+    });
+
+    document.getElementById('btn-load').addEventListener('click', () => {
+      initAudio();
+      playClick();
+      modalTitle.textContent = 'LOAD';
+      modalBody.innerHTML = '<div style="padding:0.6rem 0; color:#a9a790;">セーブデータがありません。</div>';
+      modal.style.display = 'block';
+    });
+
+    document.getElementById('btn-options').addEventListener('click', () => {
+      initAudio();
+      playClick();
+      renderOptionsModal();
+      modal.style.display = 'block';
+    });
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+      playClick();
+      modal.style.display = 'none';
+    });
+
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      playClick();
+      location.reload();
+    });
+
+    function renderOptionsModal() {
+      modalTitle.textContent = 'OPTIONS';
+      modalBody.innerHTML = `
+        <div class="opt-row">
+          <span>走査線 (CRT)</span>
+          <button class="opt-btn" id="opt-scan">${settings.scanlines ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="opt-row">
+          <span>音量</span>
+          <button class="opt-btn" id="opt-vol">${Math.round(settings.volume * 100)}%</button>
+        </div>
+        <div class="opt-row">
+          <span>視点感度</span>
+          <button class="opt-btn" id="opt-sens">${settings.sensitivity.toFixed(1)}</button>
+        </div>
+        <div class="opt-row">
+          <span>タッチ操作表示</span>
+          <button class="opt-btn" id="opt-touch">${settings.forceTouch ? 'ON' : 'OFF'}</button>
+        </div>
+      `;
+      document.getElementById('opt-scan').onclick = () => {
+        settings.scanlines = !settings.scanlines;
+        crtScanlines.style.display = settings.scanlines ? 'block' : 'none';
+        renderOptionsModal();
+      };
+      document.getElementById('opt-vol').onclick = () => {
+        settings.volume = settings.volume >= 1 ? 0 : Math.round((settings.volume + 0.25) * 100) / 100;
+        if (masterGain) masterGain.gain.value = settings.volume;
+        renderOptionsModal();
+      };
+      document.getElementById('opt-sens').onclick = () => {
+        settings.sensitivity = settings.sensitivity >= 1.8 ? 0.6 : Math.round((settings.sensitivity + 0.3) * 10) / 10;
+        renderOptionsModal();
+      };
+      document.getElementById('opt-touch').onclick = () => {
+        settings.forceTouch = !settings.forceTouch;
+        updateTouchVisibility();
+        renderOptionsModal();
+      };
+    }
+
+    // ---------- Main Loop ----------
+    let lastTime = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.1, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+
+      // Stepped ~12fps updates for retro animation feel
+      animAccum += dt;
+      if (animAccum >= RETRO_STEP) {
+        const stepDt = animAccum;
+        animAccum = 0;
+
+        if (gameState === STATE.TITLE || gameState === STATE.TRANSITION_TO_BED) {
+          // Camera gently positioned inside dark apartment living room
+          camera.position.set(-0.35, 1.32, 1.65);
+          yaw = -0.05;
+          pitch = -0.06;
+          applyCameraRotation();
+
+          // Abrupt single-bulb flickering
+          titleFlickerTimer -= stepDt;
+          if (titleFlickerTimer <= 0) {
+            titleLightOn = !titleLightOn;
+            titleLight.intensity = titleLightOn ? 2.15 : 0;
+            titleBulbMat.color.setHex(titleLightOn ? 0xe8e2ad : 0x11110d);
+            setBulbBuzz(titleLightOn && gameState === STATE.TITLE);
+            titleFlickerTimer = titleLightOn
+              ? (0.2 + Math.random() * 0.7)
+              : (1.1 + Math.random() * 2.4);
+          }
+        } else if (gameState === STATE.WAKEUP) {
+          updateWakeupStepped(stepDt);
+        } else if (gameState === STATE.DOOR_EVENT) {
+          updateDoorEventStepped(stepDt);
+        }
+      }
+
+      // Smooth exploration movement (collision clamped to bedroom walls)
+      if (gameState === STATE.EXPLORE) {
+        exploreTime += dt;
+        if (!doorEventTriggered && exploreTime > 12.0) {
+          triggerDoorEvent();
+        }
+
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        let moveZ = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - joystickVec.y;
+        let moveX = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + joystickVec.x;
+
+        const move = new THREE.Vector3()
+          .addScaledVector(forward, moveZ)
+          .addScaledVector(right, moveX);
+
+        if (move.lengthSq() > 0.001) {
+          move.normalize().multiplyScalar(1.65 * dt);
+          camera.position.x = Math.max(-1.95, Math.min(1.68, camera.position.x + move.x));
+          camera.position.z = Math.max(-1.45, Math.min(1.82, camera.position.z + move.z));
+          footstepTimer += dt;
+          if (footstepTimer > 0.52) {
+            footstepTimer = 0;
+            playFootstep();
+          }
+        }
+
+        updateInteractableTarget();
+      }
+
+      // Render active scene
+      const activeScene = (gameState === STATE.TITLE || gameState === STATE.TRANSITION_TO_BED)
+        ? titleScene
+        : bedroomScene;
+      renderer.render(activeScene, camera);
+    }
+
+    // Boot
+    window.onload = () => {
+      buildTitleScene();
+      buildBedroomScene();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html></html></html>
