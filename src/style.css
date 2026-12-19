@@ -2,7 +2,7 @@
 html,body{width:100%;height:100%;height:100dvh;margin:0;padding:0;overflow:hidden;background:#070807}
 body{position:fixed;inset:0;overscroll-behavior:none;-webkit-user-select:none;user-select:none;font-family:Arial,"Hiragino Kaku Gothic ProN",sans-serif}
 #game{position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden}
-canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+canvas{display:block;width:100%!important;height:100%!important;touch-action:none;filter:contrast(1.16) saturate(.72) brightness(.86) sepia(.08)}
 #fade{position:fixed;inset:0;background:#000;z-index:30;opacity:1;pointer-events:none;transition:opacity 1.9s ease}
 #fade:not(.on){opacity:0}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -14,7 +14,15 @@ canvas{display:block;width:100%!important;height:100%!important;touch-action:non
 .title-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,3vw,42px);pointer-events:none}
 .title-noise{position:absolute;inset:0;opacity:.11;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0,rgba(255,255,255,.08) 1px,transparent 1px,transparent 4px);mix-blend-mode:screen}
 .title-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 25%,rgba(0,0,0,.18) 58%,rgba(0,0,0,.72) 100%)}
-#game:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0,rgba(255,255,255,.025) 1px,transparent 1px,transparent 3px);mix-blend-mode:overlay}
+#game:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+background:
+  repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0,rgba(255,255,255,.025) 1px,transparent 1px,transparent 3px),
+  radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.18) 72%,rgba(0,0,0,.58) 100%);
+mix-blend-mode:overlay}
+#game:before{content:"";position:absolute;inset:-20%;z-index:3;pointer-events:none;opacity:.075;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+mix-blend-mode:screen;animation:filmNoise .18s steps(2) infinite}
+@keyframes filmNoise{0%{transform:translate(0,0)}25%{transform:translate(-1.5%,1%)}50%{transform:translate(1%,-1.5%)}75%{transform:translate(1.5%,1%)}100%{transform:translate(-1%,0)}}
 .title-topline,.title-bottomline{display:flex;justify-content:space-between;position:relative;z-index:2;color:rgba(235,232,222,.52);font:11px/1 Arial,sans-serif;letter-spacing:.2em}
 .title-bottomline{color:rgba(235,232,222,.4)}
 .title-wrap{position:absolute;z-index:2;left:clamp(28px,7vw,92px);top:auto;bottom:clamp(42px,9vh,88px);transform:none;text-align:left;width:min(560px,70vw)}
