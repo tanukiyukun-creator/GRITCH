@@ -1,47 +1,1000 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-  <meta name="theme-color" content="#080908"/>
-  <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GLITCH — HUMAN DISORDER</title>
+  <!-- Load Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* Base reset & retro monospace styling */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050604;
+      color: #c8c5b4;
+      font-family: "Courier New", "MS Gothic", "Hiragino Kaku Gothic ProN", monospace;
+    }
+
+    /* Crunchy low-resolution pixelated WebGL canvas */
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* CRT Scanlines overlay */
+    #crt-scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.28) 3px,
+        rgba(0, 0, 0, 0.28) 4px
+      );
+      opacity: 0.75;
+    }
+
+    /* Strong dark radial vignette + faint olive/brown tint */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      background:
+        radial-gradient(circle at center, rgba(16, 20, 12, 0.0) 35%, rgba(6, 7, 5, 0.88) 100%),
+        linear-gradient(rgba(48, 52, 34, 0.08), rgba(20, 16, 10, 0.14));
+    }
+
+    /* Subtle VHS grain / noise flicker */
+    #vhs-noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0.06;
+      background-image:
+        repeating-radial-gradient(circle at 17% 32%, #fff 0, #000 1px, transparent 2px);
+      background-size: 6px 6px;
+      animation: noiseShift 0.18s steps(2) infinite;
+    }
+
+    @keyframes noiseShift {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 1px); }
+      50% { transform: translate(1px, -2px); }
+      75% { transform: translate(2px, 2px); }
+      100% { transform: translate(-1px, -1px); }
+    }
+
+    /* Fade transition curtain */
+    #fade-overlay {
+      position: fixed;
+      inset: 0;
+      background: #030403;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.8s linear;
+    }
+
+    /* Eyelid bars for wake-up blink */
+    .eyelid {
+      position: fixed;
+      left: 0;
+      width: 100vw;
+      height: 0vh;
+      background: #020302;
+      z-index: 40;
+      pointer-events: none;
+    }
+    #eyelid-top { top: 0; }
+    #eyelid-bottom { bottom: 0; }
+
+    /* Minimalist Title Screen UI floating subtly over dark apartment */
+    #title-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8vh 7vw;
+      pointer-events: none;
+    }
+
+    .title-block {
+      pointer-events: none;
+    }
+
+    .title-main {
+      font-size: clamp(2rem, 6vw, 4.2rem);
+      letter-spacing: 0.35em;
+      font-weight: 700;
+      color: #d4d0bc;
+      text-shadow: 0 0 12px rgba(170, 180, 130, 0.25), 2px 2px 0 #14170f;
+      margin: 0;
+      line-height: 1.05;
+    }
+
+    .title-sub {
+      font-size: clamp(0.75rem, 1.8vw, 1.15rem);
+      letter-spacing: 0.42em;
+      color: #8f9079;
+      margin-top: 0.65rem;
+      text-shadow: 1px 1px 0 #090b07;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.9rem;
+      pointer-events: auto;
+      margin-bottom: 2vh;
+    }
+
+    .menu-btn {
+      background: transparent;
+      border: none;
+      color: #b7b59e;
+      font-family: inherit;
+      font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+      letter-spacing: 0.28em;
+      padding: 0.35rem 0.6rem 0.35rem 0;
+      cursor: pointer;
+      text-align: left;
+      text-shadow: 1px 1px 0 #000;
+      transition: color 0.1s linear;
+    }
+
+    .menu-btn::before {
+      content: "  ";
+      color: #a9a47e;
+    }
+
+    .menu-btn:hover,
+    .menu-btn:active {
+      color: #ece8cf;
+    }
+
+    .menu-btn:hover::before,
+    .menu-btn:active::before {
+      content: "> ";
+    }
+
+    /* Notice / Options Retro Box */
+    #retro-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 60;
+      width: min(88vw, 400px);
+      background: rgba(12, 14, 10, 0.94);
+      border: 1px solid #4a4d3c;
+      padding: 1.25rem 1.4rem;
+      color: #c8c5b4;
+      display: none;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+    }
+
+    .modal-title {
+      font-size: 0.95rem;
+      letter-spacing: 0.25em;
+      border-bottom: 1px solid #393c2e;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .opt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+      font-size: 0.85rem;
+    }
+
+    .opt-btn {
+      background: #1c1f16;
+      border: 1px solid #4a4d3c;
+      color: #d6d3be;
+      font-family: inherit;
+      padding: 0.28rem 0.65rem;
+      cursor: pointer;
+    }
+
+    /* In-game HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* Minimal crosshair dot */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      margin-left: -2.5px;
+      margin-top: -2.5px;
+      background: rgba(215, 212, 190, 0.45);
+      border: 1px solid rgba(10, 12, 8, 0.8);
+      transition: transform 0.08s linear, background-color 0.08s linear;
+    }
+
+    #crosshair.active {
+      transform: scale(1.9);
+      background: rgba(242, 236, 185, 0.95);
+    }
+
+    /* Interact hint near crosshair */
+    #interact-hint {
+      position: fixed;
+      top: calc(50% + 18px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      color: #e4dfc3;
+      text-shadow: 1px 1px 0 #000;
+      white-space: nowrap;
+      display: none;
+    }
+
+    /* Bottom retro subtitle */
+    #subtitle-box {
+      position: fixed;
+      bottom: 8vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(88vw, 640px);
+      text-align: center;
+      font-size: clamp(0.9rem, 2.2vw, 1.15rem);
+      line-height: 1.6;
+      letter-spacing: 0.08em;
+      color: #dcd8c0;
+      text-shadow: 2px 2px 0 #050604, -1px -1px 0 #050604;
+      background: linear-gradient(to right, transparent, rgba(8, 10, 7, 0.65) 18%, rgba(8, 10, 7, 0.65) 82%, transparent);
+      padding: 0.55rem 1.2rem;
+      display: none;
+    }
+
+    /* Top-right tiny controls indicator */
+    #pc-hint {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      font-size: 0.72rem;
+      color: rgba(185, 182, 160, 0.6);
+      letter-spacing: 0.08em;
+      text-shadow: 1px 1px 0 #000;
+      text-align: right;
+    }
+
+    /* Touch Controls (iPad / mobile friendly) */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      display: none;
+    }
+
+    #joystick-zone {
+      position: fixed;
+      bottom: 6vh;
+      left: 5vw;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 1px solid rgba(180, 178, 150, 0.35);
+      background: rgba(14, 16, 11, 0.35);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      border-radius: 50%;
+      border: 1px solid rgba(210, 205, 175, 0.6);
+      background: rgba(65, 68, 52, 0.5);
+    }
+
+    #look-zone {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 55vw;
+      height: 100vh;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #touch-e-btn {
+      position: fixed;
+      bottom: 8vh;
+      right: 7vw;
+      width: 68px;
+      height: 68px;
+      border-radius: 6px;
+      border: 1px solid rgba(205, 200, 170, 0.55);
+      background: rgba(20, 23, 15, 0.65);
+      color: #e4dfc3;
+      font-family: inherit;
+      font-size: 1.4rem;
+      letter-spacing: 0.08em;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #touch-e-btn:active {
+      background: rgba(70, 72, 54, 0.85);
+    }
+
+    /* End-of-slice screen */
+    #ending-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      color: #dcd8c0;
+    }
+
+    .ending-line {
+      font-size: clamp(1.05rem, 2.8vw, 1.45rem);
+      letter-spacing: 0.16em;
+      margin-bottom: 1.8rem;
+      text-shadow: 0 0 12px rgba(200, 195, 160, 0.25);
+    }
+
+    .ending-sub {
+      font-size: 0.78rem;
+      letter-spacing: 0.3em;
+      color: #7d7f6a;
+      margin-bottom: 2.2rem;
+    }
+  </style>
 </head>
 <body>
-  <div id="game"></div>
+  <!-- Crunchy 3D Viewport -->
+  <canvas id="game-canvas"></canvas>
 
-  <div id="title-screen">
-    <div class="title-noise"></div>
-    <div class="title-vignette"></div>
-    <div class="title-ui">
-      <div class="title-topline"><span>REC 01</span><span>07:14 AM</span></div>
-      <div class="title-wrap">
-        <div class="title-kicker">A DOMESTIC PSYCHOLOGICAL HORROR</div>
-        <div class="game-title">GLITCH</div>
-        <div class="subtitle">HUMAN DISORDER</div>
-        <div class="title-rule"></div>
-        <div class="menu">
-          <button id="start-btn">START</button>
-          <button id="load-btn">LOAD</button>
-          <button id="options-btn">OPTIONS</button>
-        </div>
-      </div>
-      <div class="title-bottomline"><span>© 2026</span><span>THE MORNING IS ORDINARY.</span></div>
+  <!-- Retro CRT / VHS Post-Processing Overlays -->
+  <div id="crt-scanlines"></div>
+  <div id="vignette"></div>
+  <div id="vhs-noise"></div>
+
+  <!-- Wake-up Eyelids -->
+  <div id="eyelid-top" class="eyelid"></div>
+  <div id="eyelid-bottom" class="eyelid"></div>
+
+  <!-- Fade Curtain -->
+  <div id="fade-overlay"></div>
+
+  <!-- Scene 1: Title Screen UI -->
+  <div id="title-ui">
+    <div class="title-block">
+      <h1 class="title-main">GLITCH</h1>
+      <div class="title-sub">HUMAN DISORDER</div>
+    </div>
+
+    <div class="menu-list">
+      <button class="menu-btn" id="btn-start">START</button>
+      <button class="menu-btn" id="btn-load">LOAD</button>
+      <button class="menu-btn" id="btn-options">OPTIONS</button>
     </div>
   </div>
 
-  <div id="panel" class="panel hidden">
-    <div class="panel-card">
-      <button id="panel-close" class="panel-close">×</button>
-      <div id="panel-title">OPTIONS</div>
-      <div id="panel-content"></div>
+  <!-- In-Game Minimal HUD -->
+  <div id="hud">
+    <div id="crosshair"></div>
+    <div id="interact-hint"></div>
+    <div id="subtitle-box"></div>
+    <div id="pc-hint">WASD: 移動 / マウス: 視点 / E: 調べる</div>
+  </div>
+
+  <!-- iPad / Touch Controls -->
+  <div id="touch-controls">
+    <div id="look-zone"></div>
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <button id="touch-e-btn">E</button>
+  </div>
+
+  <!-- Retro Notice / Options Modal -->
+  <div id="retro-modal">
+    <div class="modal-title" id="modal-title">OPTIONS</div>
+    <div id="modal-body"></div>
+    <div style="text-align:right; margin-top:1rem;">
+      <button class="opt-btn" id="modal-close">閉じる</button>
     </div>
   </div>
 
-  <div id="fade"></div>
-  <div id="hud"><div id="hint"></div></div>
-  <div id="reticle">·</div>
-  <script type="module" src="/src/main.ts"></script>
-</body>
-</html>
+  <!-- Ending Overlay -->
+  <div id="ending-ui">
+    <div class="ending-line" id="ending-line">「今日はお休みしようか」</div>
+    <div class="ending-sub">GLITCH — HUMAN DISORDER / PROTOTYPE END</div>
+    <button class="menu-btn" id="btn-replay">最初からやり直す</button>
+  </div>
+
+  <script>
+    /* =========================================================================
+       GLITCH — HUMAN DISORDER
+       Low-poly 90s/early-2000s PS1-style psychological horror prototype
+       ========================================================================= */
+
+    // ---------- Settings & State ----------
+    const settings = {
+      scanlines: true,
+      volume: 0.7,
+      sensitivity: 1.0,
+      forceTouch: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0)
+    };
+
+    const STATE = {
+      TITLE: 'title',
+      TRANSITION_TO_BED: 'transition_to_bed',
+      WAKEUP: 'wakeup',
+      EXPLORE: 'explore',
+      DOOR_EVENT: 'door_event',
+      ENDING: 'ending'
+    };
+
+    let gameState = STATE.TITLE;
+    let subtitleTimer = null;
+    let exploreTime = 0;
+    let inspectedIds = new Set();
+    let doorEventTriggered = false;
+    let doorUnlocked = false;
+    let activeInteractable = null;
+
+    // Internal retro resolution (crunchy, jagged, authentic)
+    const RENDER_W = 480;
+    const RENDER_H = 270;
+
+    // Stepped animation accumulator (~12 fps for eerie retro cutscene motion)
+    let animAccum = 0;
+    const RETRO_STEP = 1 / 12;
+
+    // DOM refs
+    const canvas = document.getElementById('game-canvas');
+    const crtScanlines = document.getElementById('crt-scanlines');
+    const fadeOverlay = document.getElementById('fade-overlay');
+    const eyelidTop = document.getElementById('eyelid-top');
+    const eyelidBottom = document.getElementById('eyelid-bottom');
+    const titleUi = document.getElementById('title-ui');
+    const hud = document.getElementById('hud');
+    const crosshair = document.getElementById('crosshair');
+    const interactHint = document.getElementById('interact-hint');
+    const subtitleBox = document.getElementById('subtitle-box');
+    const touchControls = document.getElementById('touch-controls');
+    const pcHint = document.getElementById('pc-hint');
+    const modal = document.getElementById('retro-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const endingUi = document.getElementById('ending-ui');
+
+    // ---------- Renderer Setup ----------
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: 'default'
+    });
+    renderer.setPixelRatio(1);
+    renderer.setSize(RENDER_W, RENDER_H, false);
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = false;
+
+    const camera = new THREE.PerspectiveCamera(62, RENDER_W / RENDER_H, 0.08, 25);
+
+    // Dull dirty olive-black fog color (not pure black)
+    const FOG_COLOR = 0x0b0e08;
+    const titleScene = new THREE.Scene();
+    titleScene.background = new THREE.Color(0x040503);
+    titleScene.fog = new THREE.Fog(0x040503, 0.8, 7.5);
+
+    const bedroomScene = new THREE.Scene();
+    bedroomScene.background = new THREE.Color(FOG_COLOR);
+    bedroomScene.fog = new THREE.Fog(FOG_COLOR, 0.8, 7.5);
+
+    // ---------- Procedural Retro Canvas Textures (NearestFilter) ----------
+    function makeCanvasTexture(drawFn, size = 128, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      return tex;
+    }
+
+    function addDirtyNoise(ctx, size, amount = 22, alpha = 0.2) {
+      for (let i = 0; i < size * 10; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const w = 1 + Math.floor(Math.random() * 4);
+        const h = 1 + Math.floor(Math.random() * 4);
+        const v = Math.floor(Math.random() * amount);
+        ctx.fillStyle = `rgba(${v},${v},${Math.floor(v * 0.7)},${alpha})`;
+        ctx.fillRect(x, y, w, h);
+      }
+    }
+
+    // Dirty muted olive/beige wallpaper
+    const wallTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#4a4b3d';
+      ctx.fillRect(0, 0, s, s);
+      // Subtle vertical stripes
+      ctx.fillStyle = '#404235';
+      for (let x = 0; x < s; x += 16) {
+        ctx.fillRect(x, 0, 6, s);
+      }
+      // Bottom stain gradient
+      const g = ctx.createLinearGradient(0, s * 0.65, 0, s);
+      g.addColorStop(0, 'rgba(20,18,10,0)');
+      g.addColorStop(1, 'rgba(18,15,8,0.45)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      addDirtyNoise(ctx, s, 45, 0.22);
+    }, 128, 3, 1);
+
+    // Worn Japanese apartment wooden floor
+    const floorTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#3b2f23';
+      ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 16) {
+        ctx.fillStyle = y % 32 === 0 ? '#32261c' : '#433527';
+        ctx.fillRect(0, y, s, 15);
+        ctx.fillStyle = '#1b140e';
+        ctx.fillRect(0, y + 15, s, 1);
+      }
+      // Subtle vertical grain
+      for (let i = 0; i < 60; i++) {
+        ctx.fillStyle = 'rgba(22,15,8,0.28)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 18, 2);
+      }
+      addDirtyNoise(ctx, s, 30, 0.18);
+    }, 128, 3, 3);
+
+    // Ceiling stained concrete/tile
+    const ceilTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#535447';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = '#3a3b30';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, s / 2, s / 2);
+      ctx.strokeRect(s / 2, 0, s / 2, s / 2);
+      ctx.strokeRect(0, s / 2, s / 2, s / 2);
+      ctx.strokeRect(s / 2, s / 2, s / 2, s / 2);
+      addDirtyNoise(ctx, s, 35, 0.22);
+    }, 128, 3, 3);
+
+    // Wood furniture texture
+    const woodTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#473625';
+      ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 6) {
+        ctx.fillStyle = 'rgba(20,13,6,0.25)';
+        ctx.fillRect(0, y, s, 2);
+      }
+      addDirtyNoise(ctx, s, 28, 0.16);
+    }, 64, 1, 1);
+
+    // Fabric / blanket texture
+    const blanketTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#4d5446';
+      ctx.fillRect(0, 0, s, s);
+      ctx.fillStyle = '#3d4437';
+      for (let y = 0; y < s; y += 12) {
+        ctx.fillRect(0, y, s, 4);
+      }
+      addDirtyNoise(ctx, s, 30, 0.2);
+    }, 64, 2, 2);
+
+    // Family photo texture (looks normal at a glance, slightly eerie/blurred faces)
+    const photoTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#6c6a58';
+      ctx.fillRect(0, 0, s, s);
+      // Room background in photo
+      ctx.fillStyle = '#49473a';
+      ctx.fillRect(0, s * 0.55, s, s * 0.45);
+      // Father silhouette
+      ctx.fillStyle = '#252620';
+      ctx.fillRect(22, 42, 24, 62);
+      ctx.fillStyle = '#99927c';
+      ctx.beginPath(); ctx.arc(34, 34, 10, 0, Math.PI * 2); ctx.fill();
+      // Mother silhouette
+      ctx.fillStyle = '#3d332a';
+      ctx.fillRect(78, 46, 22, 58);
+      ctx.fillStyle = '#a09882';
+      ctx.beginPath(); ctx.arc(89, 38, 9, 0, Math.PI * 2); ctx.fill();
+      // Child in middle
+      ctx.fillStyle = '#343c2e';
+      ctx.fillRect(52, 62, 18, 42);
+      ctx.fillStyle = '#aba38a';
+      ctx.beginPath(); ctx.arc(61, 54, 8, 0, Math.PI * 2); ctx.fill();
+      // Slight dark smudge over child's face
+      ctx.fillStyle = 'rgba(15,12,8,0.65)';
+      ctx.fillRect(55, 50, 12, 8);
+      addDirtyNoise(ctx, s, 40, 0.22);
+    }, 128, 1, 1);
+
+    // Wall clock texture
+    const clockTex = makeCanvasTexture((ctx, s) => {
+      ctx.fillStyle = '#8b8875';
+      ctx.beginPath(); ctx.arc(s/2, s/2, s/2 - 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#26231c';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // Hour marks
+      ctx.fillStyle = '#1d1c16';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.fillRect(s/2 + Math.cos(a) * 44 - 2, s/2 + Math.sin(a) * 44 - 2, 4, 4);
+      }
+      // Hands stuck slightly off (07:42)
+      ctx.strokeStyle = '#14130f';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(s/2, s/2); ctx.lineTo(s/2 - 22, s/2 - 14); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(s/2, s/2); ctx.lineTo(s/2 - 18, s/2 + 32); ctx.stroke();
+      addDirtyNoise(ctx, s, 25, 0.14);
+    }, 128, 1, 1);
+
+    // Helper for MeshLambertMaterial
+    function lambert(opts) {
+      return new THREE.MeshLambertMaterial(opts);
+    }
+
+    // ---------- Web Audio API (Procedural SFX) ----------
+    let audioCtx = null;
+    let masterGain = null;
+    let humGain = null;
+    let buzzGain = null;
+
+    function initAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = settings.volume;
+      masterGain.connect(audioCtx.destination);
+
+      // Low room hum
+      const humOsc = audioCtx.createOscillator();
+      humOsc.type = 'sawtooth';
+      humOsc.frequency.value = 54;
+      const humFilter = audioCtx.createBiquadFilter();
+      humFilter.type = 'lowpass';
+      humFilter.frequency.value = 110;
+      humGain = audioCtx.createGain();
+      humGain.gain.value = 0.04;
+      humOsc.connect(humFilter);
+      humFilter.connect(humGain);
+      humGain.connect(masterGain);
+      humOsc.start();
+
+      // Electric bulb buzz (for title screen flicker)
+      const buzzOsc = audioCtx.createOscillator();
+      buzzOsc.type = 'square';
+      buzzOsc.frequency.value = 120;
+      const buzzFilter = audioCtx.createBiquadFilter();
+      buzzFilter.type = 'bandpass';
+      buzzFilter.frequency.value = 240;
+      buzzGain = audioCtx.createGain();
+      buzzGain.gain.value = 0.0;
+      buzzOsc.connect(buzzFilter);
+      buzzFilter.connect(buzzGain);
+      buzzGain.connect(masterGain);
+      buzzOsc.start();
+    }
+
+    function setBulbBuzz(on) {
+      if (!buzzGain || !audioCtx) return;
+      buzzGain.gain.setValueAtTime(on ? 0.045 : 0.0, audioCtx.currentTime);
+    }
+
+    function playFootstep() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(75 + Math.random() * 18, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.09);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    }
+
+    function playKnock(intensity = 1.0) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      // Low woody thud
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+      g.gain.setValueAtTime(0.55 * intensity, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+
+    function playClick() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = 320;
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    // ---------- Build Scene 1: Title Apartment Living Room ----------
+    let titleLight, titleBulbMat;
+    let titleFlickerTimer = 0.8;
+    let titleLightOn = false;
+
+    function buildTitleScene() {
+      // Room box (6.2 x 2.8 x 5.4)
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 5.4), lambert({ map: floorTex }));
+      floor.rotation.x = -Math.PI / 2;
+      titleScene.add(floor);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 5.4), lambert({ map: ceilTex }));
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = 2.8;
+      titleScene.add(ceil);
+
+      const wallMat = lambert({ map: wallTex, side: THREE.DoubleSide });
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.8), wallMat);
+      backWall.position.set(0, 1.4, -2.7);
+      titleScene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.8), wallMat);
+      leftWall.rotation.y = Math.PI / 2;
+      leftWall.position.set(-3.1, 1.4, 0);
+      titleScene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.8), wallMat);
+      rightWall.rotation.y = -Math.PI / 2;
+      rightWall.position.set(3.1, 1.4, 0);
+      titleScene.add(rightWall);
+
+      // Single hanging overhead bulb
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.55, 6), lambert({ color: 0x151512 }));
+      cord.position.set(0, 2.52, -0.4);
+      titleScene.add(cord);
+
+      titleBulbMat = new THREE.MeshBasicMaterial({ color: 0x11110d });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), titleBulbMat);
+      bulb.position.set(0, 2.22, -0.4);
+      titleScene.add(bulb);
+
+      titleLight = new THREE.PointLight(0xd2cfa0, 0, 9.5, 1.4);
+      titleLight.position.set(0, 2.1, -0.4);
+      titleScene.add(titleLight);
+
+      // Very dim ambient so room is pitch black when bulb is off
+      titleScene.add(new THREE.AmbientLight(0x0b0e08, 0.08));
+
+      // Sofa
+      const sofaMat = lambert({ color: 0x454032 });
+      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.42, 0.85), sofaMat);
+      sofaBase.position.set(-0.9, 0.21, -2.05);
+      titleScene.add(sofaBase);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 0.22), sofaMat);
+      sofaBack.position.set(-0.9, 0.65, -2.38);
+      titleScene.add(sofaBack);
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.85), sofaMat);
+      armL.position.set(-1.92, 0.32, -2.05);
+      titleScene.add(armL);
+      const armR = armL.clone();
+      armR.position.x = 0.12;
+      titleScene.add(armR);
+
+      // Low table
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.68), lambert({ map: woodTex }));
+      tableTop.position.set(-0.7, 0.36, -0.85);
+      titleScene.add(tableTop);
+      const legGeo = new THREE.BoxGeometry(0.06, 0.34, 0.06);
+      [[-1.2, -1.12], [-0.2, -1.12], [-1.2, -0.58], [-0.2, -0.58]].forEach(([x, z]) => {
+        const leg = new THREE.Mesh(legGeo, lambert({ map: woodTex }));
+        leg.position.set(x, 0.17, z);
+        titleScene.add(leg);
+      });
+
+      // Old CRT TV stand & TV
+      const tvStand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.48, 0.52), lambert({ map: woodTex }));
+      tvStand.position.set(1.75, 0.24, -1.95);
+      titleScene.add(tvStand);
+      const crtBody = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.54, 0.48), lambert({ color: 0x262621 }));
+      crtBody.position.set(1.75, 0.74, -1.95);
+      titleScene.add(crtBody);
+      const crtScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.38), lambert({ color: 0x222923 }));
+      crtScreen.position.set(1.75, 0.75, -1.70);
+      titleScene.add(crtScreen);
+
+      // Apartment front door (genkan) on right wall
+      const genkanDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.05, 0.92), lambert({ color: 0x3a372f }));
+      genkanDoor.position.set(3.04, 1.02, 0.25);
+      titleScene.add(genkanDoor);
+
+      // Window on left wall
+      const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 1.45), lambert({ color: 0x2c2f27 }));
+      winFrame.position.set(-3.04, 1.55, -0.75);
+      titleScene.add(winFrame);
+      const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), lambert({ color: 0x161b14 }));
+      winGlass.rotation.y = Math.PI / 2;
+      winGlass.position.set(-2.99, 1.55, -0.75);
+      titleScene.add(winGlass);
+
+      // Child's school bag (randoseru) sitting near the table
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.2), lambert({ color: 0x522620 }));
+      bag.position.set(0.38, 0.17, -0.82);
+      bag.rotation.y = -0.35;
+      titleScene.add(bag);
+    }
+
+    // ---------- Build Scene 2 & 3: Protagonist's Bedroom ----------
+    const interactables = [];
+    let bedroomDoorMesh = null;
+
+    function registerInteractable(mesh, id, label, onInteract) {
+      mesh.userData = { id, label, onInteract };
+      interactables.push(mesh);
+    }
+
+    function buildBedroomScene() {
+      // Muted overcast greenish-brown morning light
+      bedroomScene.add(new THREE.AmbientLight(0x6e735c, 0.62));
+      const winLight = new THREE.PointLight(0x9ea584, 1.05, 8.5, 1.3);
+      winLight.position.set(-2.1, 1.75, -0.4);
+      bedroomScene.add(winLight);
+
+      const ceilLight = new THREE.PointLight(0x8c8767, 0.35, 6.5, 1.5);
+      ceilLight.position.set(0, 2.5, 0);
+      bedroomScene.add(ceilLight);
+
+      // Room dimensions: W=4.6 (-2.3..2.3), D=4.4 (-2.2..2.2), H=2.75
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.4), lambert({ map: floorTex }));
+      floor.rotation.x = -Math.PI / 2;
+      bedroomScene.add(floor);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.4), lambert({ map: ceilTex }));
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = 2.75;
+      bedroomScene.add(ceil);
+
+      const wallMat = lambert({ map: wallTex, side: THREE.DoubleSide });
+      const northWall = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.75), wallMat);
+      northWall.position.set(0, 1.375, -2.2);
+      bedroomScene.add(northWall);
+
+      const southWall = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.75), wallMat);
+      southWall.rotation.y = Math.PI;
+      southWall.position.set(0, 1.375, 2.2);
+      bedroomScene.add(southWall);
+
+      const westWall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.75), wallMat);
+      westWall.rotation.y = Math.PI / 2;
+      westWall.position.set(-2.3, 1.375, 0);
+      bedroomScene.add(westWall);
+
+      const eastWall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.75), wallMat);
+      eastWall.rotation.y = -Math.PI / 2;
+      eastWall.position.set(2.3, 1.375, 0);
+      bedroomScene.add(eastWall);
+
+      // Bed (north-west corner)
+      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 2.05), lambert({ map: woodTex }));
+      bedFrame.position.set(-1.55, 0.14, -1.05);
+      bedroomScene.add(bedFrame);
+
+      const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.18, 1.98), lambert({ color: 0x6f6c5a }));
+      mattress.position.set(-1.55, 0.37, -1.05);
+      bedroomScene.add(mattress);
+
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.11, 1.4), lambert({ map: blanketTex }));
+      blanket.position.set(-1.55, 0.49, -0.78);
+      bedroomScene.add(blanket);
+
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.38), lambert({ color: 0x7b7867 }));
+      pillow.position.set(-1.55, 0.51, -1.78);
+      bedroomScene.add(pillow);
+
+      // Wooden Desk & Chair (against north wall)
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.62), lambert({ map: woodTex }));
+      deskTop.position.set(0.65, 0.72, -1.82);
+      bedroomScene.add(deskTop);
+      const dLegGeo = new THREE.BoxGeometry(0.06, 0.7, 0.56);
+      const dLegL = new THREE.Mesh(dLegGeo, lambert({ map: woodTex }));
+      dLegL.position.set(0.12, 0.35, -1.82);
+      bedroomScene.add(dLegL);
+      const dLegR = dLegL.clone();
+      dLegR.position.x = 1.18;
+      bedroomScene.add(dLegR);
+
+      // Chair
+      const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), lambert({ map: woodTex }));
+      chairSeat.position.set(0.65, 0.43, -1.25);
+      bedroomScene.add(chairSeat);
+      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.05), lambert({ map: woodTex }));
+      chairBack.position.set(0.65, 0.66, -1.06);
+      bedroomScene.add(chairBack);
+
+      // Textbooks & school print on desk (interactable)
+      const booksGroup = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.09, 0.32), lambert({ color: 0x6c6853 }));
+      booksGroup.position.set(0.45, 0.79, -1.82);
+      bedroomScene.add(booksGroup);
+      registerInteractable(booksGroup, 'books', '教科書とプリント', () => {
+        showSubtitle('学校のプリントだ。名前のところだけが、強くこすって消されている。');
+        markInspected('books');
+      });
+
+      // Child's school bag (randoseru) beside desk
+      const randoseru = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.22), lambert({ color: 0x57261f }));
+      randoseru.position.set(1.42, 0.17, -1.55);
+      randoseru.rotation.y = -0.35;
+      bedroomScene.add(randoseru);
+      registerInteractable(randoseru, 'bag', 'ランドセル', () => {
+        showSubtitle('明日の準備はしてあるのに、今日は行かなくていいらしい。');
