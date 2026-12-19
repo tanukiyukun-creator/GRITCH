@@ -131,15 +131,14 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(e.key in keys)(keys as any)[e.key]=false;});
 
-let mouseDown=false,mouseX=0,mouseY=0;
-addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouseDown=true;mouseX=e.clientX;mouseY=e.clientY;}});
+let mouseX=0,mouseY=0;
 addEventListener('pointermove',e=>{
-  if(!started||!mouseDown||e.pointerType!=='mouse')return;
+  if(!started||e.pointerType!=='mouse')return;
   const dx=e.clientX-mouseX,dy=e.clientY-mouseY;
   yaw-=dx*0.003; pitch-=dy*0.002;
   pitch=Math.max(-1.2,Math.min(1.2,pitch)); mouseX=e.clientX;mouseY=e.clientY;
 });
-addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouseDown=false;});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseX=e.clientX;mouseY=e.clientY;}});
 
 joystick.addEventListener('pointerdown',e=>{
   if(!started)return; joyPointer=e.pointerId; joyCenter={x:e.clientX,y:e.clientY};
