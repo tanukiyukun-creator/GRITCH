@@ -94,11 +94,11 @@ box(-0.25,1.55,-3.34,0.9,0.7,0.05,mat(0x3a302b));
 box(-0.25,1.55,-3.30,0.78,0.58,0.03,mat(0x9b8e7d));
 
 // TITLE SCENE — old domestic 3D psychological-horror presentation
-const titleFloor=box(10,-0.08,0,10,0.16,8,mat(0x403b35));
-box(10,2.85,-3.9,10,5.8,0.16,mat(0x625c52));
-box(5.05,2.85,0,0.16,8,5.8,mat(0x4f4a43));
-box(14.95,2.85,0,0.16,8,5.8,mat(0x4f4a43));
-box(10,5.7,0,10,0.16,8,mat(0x20201e));
+const titleFloor=box(10,-0.08,-0.6,16,0.16,12,mat(0x403b35));
+box(10,2.85,-6.25,16,5.8,0.16,mat(0x625c52));
+box(2.05,2.85,-0.6,0.16,12,5.8,mat(0x4f4a43));
+box(17.95,2.85,-0.6,0.16,12,5.8,mat(0x4f4a43));
+box(10,5.7,-0.6,16,0.16,12,mat(0x20201e));
 
 // Slightly uneven rug
 const rugMat=mat(0x4b4741);
@@ -352,8 +352,8 @@ function animate(){
   const dt=Math.min(clock3.getDelta(),0.05);
   if(waking) updateWake(performance.now());
   if(!started && !waking){
-    camera.position.set(10.72,1.48,6.52);
-    camera.rotation.set(-0.015,-0.015,0,'YXZ');
+    camera.position.set(10.55,1.58,7.35);
+    camera.rotation.set(-0.035,0.03,0,'YXZ');
   }
   if(started){
     const dir=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));
